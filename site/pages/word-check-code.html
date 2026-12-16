@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="emu/coi.js"></script>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>The Word Check Code — Haller</title>
+<meta name="description" content="The Word Check Code: six letters written with the words of a BIP39 backup that detect any error on one or two words. An experimental proposal, explained simply and in technical detail.">
+</head>
+<body data-page="check-code">
+<header id="top"></header>
+<main class="wrap">
+  <section class="text">
+    <p class="eyebrow">Experimental proposal · not a BIP</p>
+    <h1>The Word Check Code</h1>
+    <p class="lead">The Word Check Code (WCC): six capital letters, computed from your words, written on the backup with them. If a word is misread or miswritten, the code no longer matches.</p>
+    <ul class="toc"><li><a href="#simple">In short</a></li><li><a href="#technical">For developers</a></li><li><a href="spec.html">Draft specification</a></li></ul>
+  </section>
+
+  <section id="simple">
+    <div class="text">
+      <h2>In short</h2>
+      <h3>What it is for</h3>
+      <ul>
+        <li><b>It detects mistakes.</b> Any error on one or two words is detected, with certainty. So are two swapped words.</li>
+        <li><b>It can point to the wrong word.</b> When a single word is wrong, the code shows which one.</li>
+        <li><b>With Haller, it can make the word review optional.</b> When the fingerprint and the code both match, one click can load the seed; the review is still recommended (<a href="how.html#confirm">details</a>).</li>
+      </ul>
+      <p>It does not change your seed. A wallet that does not know the code simply ignores it.</p>
+      <h3>How to write it</h3>
+    </div>
+    <div class="grid2" style="align-items:center">
+      <figure class="figure" style="margin:0"><div data-diagram="backup"></div></figure>
+      <div>
+        <ul>
+          <li>In <b>capitals</b>, as two groups of three: <span class="mono"><b>ZJT SHT</b></span>.</li>
+          <li><b>Anywhere on the page</b>: above or below the words, or beside them. Haller may miss it in a very unusual place.</li>
+          <li><b>Recommended, not required.</b> Without it, Haller still reads the words.</li>
+          <li><b>Keep it secret.</b> The fingerprint can be shared; the code cannot (<a href="#secret">why</a>).</li>
+        </ul>
+        <p class="small muted">The code uses 16 capital letters, chosen so they are not confused with the fingerprint.</p>
+      </div>
+    </div>
+    <div class="text">
+      <h3>Where to get it</h3>
+      <ul>
+        <li>In the SeedSigner <a href="demo.html">demo</a> (not yet published): <b>Seeds → your seed → Backup seed → Word Check Code</b>.</li>
+        <li>After you review every word of a page without a code, the device offers to show it.</li>
+        <li>For a test seed: the <a href="generate.html">test seed generator</a> of this site. Never type a real seed into a website.</li>
+      </ul>
+      <h3 id="secret">Keep it secret</h3>
+      <p>The code is computed from your words. It is as secret as they are. Never share or publish it. Store it only with the words.</p>
+      <p class="note">If you split your words across several places (for example 8 of 12 words on each of three plates), do not write the code. With most of the words, it lets someone find the missing ones much faster.</p>
+    </div>
+  </section>
+
+  <hr>
+
+  <section id="technical">
+    <div class="text">
+      <h2>For developers</h2>
+      <p>The full text is the <a href="spec.html">draft specification, version 0.1.0</a>. Below, the essentials.</p>
+
+      <h3>Construction</h3>
+      <ul>
+        <li>A systematic, shortened <b>Reed-Solomon code</b> over GF(4096) = GF(2)[x] / (x<sup>12</sup> + x<sup>6</sup> + x<sup>4</sup> + x + 1), α = x.</li>
+        <li>Message: <code>[0x5C1, n, w[0], …, w[n−1]]</code>, where <code>w[i]</code> are the BIP39 word indices (0 to 2047) and <code>n</code> the number of words. The first two symbols are known and not written.</li>
+        <li>Generator <code>g(x) = (x − α)(x − α²)</code>: two parity symbols of 12 bits. <b>Minimum distance 3.</b></li>
+        <li>Each parity symbol is three letters of 4 bits, most significant first, from <code>GHJKMNPQRSTUWXYZ</code> (G = 0 … Z = 15). No digit, no A to F, no I, L, O or V: the code is never confused with the fingerprint. A digit or a confusable letter is never taken for a code letter: it makes its group unreadable, not wrong.</li>
+        <li>No passphrase, no key derivation: two Horner evaluations over <code>n + 2</code> symbols.</li>
+      </ul>
+      <p>Why word indices: a wrong word is one wrong symbol, whatever its spelling. Detection and correction count words, the unit in which people and readers make mistakes.</p>
+
+      <h3>Two modes</h3>
+      <div class="scroll"><table>
+        <tr><th>Mode</th><th>What it does</th></tr>
+        <tr><td>Verification</td><td>Words and code agree when both syndromes are zero and the BIP39 checksum passes. Detects with certainty any error on up to 2 symbols (words or letter groups), including 2 swapped words. A missing or extra word gives an invalid length, rejected by BIP39. Never corrects.</td></tr>
+        <tr><td>Correction</td><td>Locates and corrects one wrong word, or rebuilds up to two words marked unreadable. Never applied without the user's confirmation against the backup; when the backup cannot settle it, the result is checked with the fingerprint or an address. With two wrong words, correction mode proposes a wrong single-word fix in about 1 case in 13,000 (12 words) and 1 in 95,000 (24 words). Verification mode never does.</td></tr>
+      </table></div>
+
+      <h3>How Haller uses it</h3>
+      <ul>
+        <li>The code <b>never changes a word</b>. It may point to one, which is then shown first in the review.</li>
+        <li>The review becomes optional only in verification mode, when the checksum passes, the fingerprint matches, the code is read and matches the same seed (the reader gives the matching code a probability of at least 0.5 among the 2<sup>24</sup> possible codes), and the code neither corrected nor chose the seed.</li>
+        <li>The reader that reads the words also reads the code. Their agreement is evidence, not proof: the figures below say what is proven and what depends on a model.</li>
+      </ul>
+
+      <h3 id="probabilities">Probabilities</h3>
+      <p>Figures for Haller's current engine, against accidental misreadings. The BIP32 fingerprint is assumed to behave like a random 32-bit value.</p>
+    </div>
+    <div class="scroll text"><table>
+      <tr><th>Quantity</th><th>12 words</th><th>24 words</th><th>Status</th></tr>
+      <tr><td>Wrong seed shown as Verified, per scan</td><td>≤ 1.0 × 10<sup>−6</sup></td><td>≤ 1.0 × 10<sup>−6</sup></td><td>proven¹</td></tr>
+      <tr><td>Wrong seed loaded without review (model)</td><td>1.6 × 10<sup>−12</sup></td><td>8.7 × 10<sup>−13</sup></td><td>model²</td></tr>
+      <tr><td>Wrong seed loaded without review (no assumption on the reader)</td><td>≤ 1.0 × 10<sup>−6</sup></td><td>≤ 1.0 × 10<sup>−6</sup></td><td>bound³</td></tr>
+      <tr><td>Wrong code read with confidence, per page</td><td>≤ 3.0 × 10<sup>−3</sup></td><td>—</td><td>measured⁴</td></tr>
+    </table></div>
+    <div class="text">
+      <p class="small muted">¹ At most 3 candidate seeds compared with the 32-bit fingerprint per scan. ² Misreadings of words and code independent and uniform. ³ The bound of Verified. ⁴ 995 simulated pages, rule of three.</p>
+      <p>Real misreadings involve neighboring words (<i>aim</i>/<i>air</i>, <i>bid</i>/<i>bind</i>). For such pairs, the two seeds have codes that differ in only 2 letters in 0.84% of cases (12 words), 18 times more often than for random words. The figure of about 10<sup>−12</sup> therefore rests on the assumption that the misreadings of the words and of the code are independent.</p>
+      <div class="note"><p><b>Compared with a SeedQR</b> (against accidental misreadings):</p>
+        <ul>
+          <li><b>Proven bound:</b> with the fingerprint alone, a wrong seed is shown as Verified at most once in a million scans (10<sup>−6</sup>).</li>
+          <li><b>Estimate with the WCC:</b> about 10<sup>−12</sup> per scan, if misreadings of the words and of the code are independent.</li>
+          <li><b>SeedQR:</b> SeedSigner accepts a misread CompactSeedQR about 2 × 10<sup>−10</sup> times per image, and a misread standard SeedQR, also protected by the BIP39 checksum, about 6.5 × 10<sup>−13</sup> times per image (12 words). The estimate with the WCC is below the first and of the same order as the second.</li>
+        </ul>
+        <p>Neither Haller nor a SeedQR protects against a backup modified on purpose: only a fingerprint you also keep in a separate place does.</p></div>
+
+      <h3>Security</h3>
+      <ul>
+        <li>The code is 24 linear bits about the words. It must be kept with them, never shared.</li>
+        <li>Code and fingerprint without any word: 2<sup>104</sup> candidate 12-word mnemonics remain, each tested with the PBKDF2-hardened fingerprint.</li>
+        <li>All words but <i>k</i>, plus the code: 2<sup>11k − n/3 − 24</sup> candidates instead of 2<sup>11k − n/3</sup> (n words). Hence the advice not to write the code on split backups.</li>
+        <li>A random mnemonic agrees with a given code with probability 2<sup>−24</sup>.</li>
+      </ul>
+
+      <h3>Test vectors</h3>
+      <p>Fingerprints are those of the words alone (empty passphrase). All vectors, and decoding cases: <a href="check-code-vectors.json">check-code-vectors.json</a>.</p>
+    </div>
+    <div class="scroll text"><table>
+      <tr><th>Mnemonic</th><th>Fingerprint</th><th>Code</th></tr>
+      <tr><td>abandon ×11, about</td><td class="mono">73c5da0a</td><td class="mono">RGN KXR</td></tr>
+      <tr><td>legal winner thank year wave sausage worth useful legal winner thank yellow</td><td class="mono">b8688df1</td><td class="mono">PXR XNP</td></tr>
+      <tr><td>zoo ×11, wrong</td><td class="mono">3f635a63</td><td class="mono">GSM JPQ</td></tr>
+      <tr><td>abandon ×23, art</td><td class="mono">5436d724</td><td class="mono">JUT SWG</td></tr>
+      <tr><td>car come can hard nice hand rain nose there fine core charge</td><td class="mono">637d6d16</td><td class="mono">WTZ PNX</td></tr>
+    </table></div>
+    <div class="text">
+      <h3>Status</h3>
+      <p>An experimental proposal, version 0.1.0. It has not been submitted to the BIP process. The SeedSigner version in the demo reads and computes the code; it is not published yet. No other wallet supports it yet. Comments are welcome on <a href="https://github.com/haller-project/haller">GitHub</a>.</p>
+      <p class="row" style="margin-top:1.4em"><a class="btn primary" href="spec.html">Read the draft specification</a><a class="btn" href="generate.html">Generate a test seed with its code</a></p>
+    </div>
+  </section>
+</main>
+<footer id="foot"></footer>
+<script type="module" src="common.js"></script>
+<script type="module" src="diagram.js"></script>
+</body>
+</html>

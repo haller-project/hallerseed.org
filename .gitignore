@@ -1,0 +1,6 @@
+# local state of a run: built site, databases, photos, password file, statistics
+/var/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

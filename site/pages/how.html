@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="emu/coi.js"></script>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>How Haller works</title>
+<meta name="description" content="How Haller reads a handwritten seed on a signing device: the scan, the reading, the checks (BIP39 checksum, fingerprint, Word Check Code), the results and the word review.">
+</head>
+<body data-page="how">
+<header id="top"></header>
+<main class="wrap">
+  <section class="text">
+    <h1>How Haller works</h1>
+    <p class="lead">You point the camera of your device at a paper backup. Haller reads the words and checks what it read, so you no longer type them one by one. You still read them back on the screen before the seed is loaded. All of it happens on the device, offline.</p>
+  </section>
+
+  <figure class="figure"><div data-diagram="pipeline"></div></figure>
+
+  <section class="text">
+    <ul class="toc">
+      <li><a href="#write">Before: Write</a></li><li><a href="#photo">1. Scan</a></li><li><a href="#read">2. Read</a></li>
+      <li><a href="#check">3. Check</a></li><li><a href="#confirm">4. Review</a></li><li><a href="#load">5. Load</a></li><li><a href="#limits">Limits</a></li>
+    </ul>
+  </section>
+
+  <section class="text" id="write">
+    <h2>Before: write the backup</h2>
+  </section>
+  <figure class="figure"><div data-diagram="backup"></div><figcaption>A 12-word test backup. The fingerprint and the Word Check Code are recommended, not required, and can go anywhere on the page.</figcaption></figure>
+  <section class="text">
+    <ul>
+      <li><b>Words</b>: 12 or 24 BIP39 words, in order.</li>
+      <li><b>Word numbers</b> (optional): they help Haller put the words in order.</li>
+      <li><b>Fingerprint</b> (recommended): the 8-character master fingerprint your wallet shows for the words alone, without passphrase. When it matches, Haller shows <b>Verified</b>.</li>
+      <li><b>Word Check Code</b> (WCC, <a href="word-check-code.html">experimental</a>, recommended): 6 capital letters. It detects any error on one or two words.</li>
+      <li><b>Capitals</b> are read best. Lowercase is read well. Cursive is not recommended.</li>
+    </ul>
+    <details class="more"><summary>Layouts, paper, pen</summary>
+      <p>Any layout works: one, two or three columns, rows, a SeedSigner seed card, or the <a href="generate.html#card">printable Haller card</a>.</p>
+      <p>Pen or pencil; plain, lined or squared paper. Dark ink on light paper is best.</p>
+    </details>
+  </section>
+
+  <section class="text" id="photo">
+    <h2>1. Scan the page</h2>
+    <ol>
+      <li>On SeedSigner: turn on <b>Settings → Advanced → Handwritten seeds</b>.</li>
+      <li>On SeedSigner: choose <b>Seeds → Scan written seed</b>.</li>
+      <li>Hold the page flat and upright in front of the camera, in good light.</li>
+      <li>Press the button to scan. Reading takes about 6 s on a Raspberry Pi Zero, and about 15 s on the ESP32-P4 board.</li>
+    </ol>
+    <p class="note">The camera image is never saved and never leaves the device. After each reading, Haller wipes the memory it used.</p>
+    <details class="more"><summary>Tilt and orientation</summary>
+      <p>Haller corrects a small tilt and the perspective. It cannot read a page upside down or turned sideways.</p>
+    </details>
+  </section>
+
+  <section class="text" id="read">
+    <h2>2. Read</h2>
+    <p>Haller finds the lines of writing and reads each one: word, number, fingerprint or WCC. It then puts the words in order from the layout and the numbers.</p>
+    <details class="more"><summary>Technical details</summary>
+      <p>Two small neural networks do the work: a <b>detector</b> finds the lines, and a <b>reader</b> reads each line (about 1.7 MB together, integer arithmetic). The reader keeps its best guesses for each word, with their probability, and matches them to the BIP39 word list. Haller then tries the most likely combinations and keeps those that pass the checks.</p>
+      <figure class="figure" style="max-width:260px"><img src="img/screens/reading.png" alt="Reading screen: the page with each word framed, 12 lines found, reading the Word Check Code" loading="lazy" style="border-radius:8px;width:100%"><figcaption>The screen during the reading.</figcaption></figure>
+    </details>
+  </section>
+
+  <section class="text" id="check">
+    <h2>3. Check</h2>
+    <ul>
+      <li><b>BIP39 checksum</b>: catches many errors, not all.</li>
+      <li><b>Fingerprint</b>: one wrong word changes it entirely.</li>
+      <li><b>Word Check Code</b> <span class="tag">experimental</span>: detects any error on one or two words, and can point to the wrong word.</li>
+    </ul>
+    <details class="more"><summary>Technical details</summary>
+      <p>The checksum is the last 4 bits (12 words) or 8 bits (24 words) of the seed. A seed with one wrong word still passes it once in 16 (12 words).</p>
+      <p>The fingerprint is the BIP32 fingerprint of the words alone: the first 4 bytes of the hash of the master public key. Haller compares it with the one written on the page, for at most three candidate seeds per scan.</p>
+      <p><a href="word-check-code.html">How the Word Check Code works →</a></p>
+    </details>
+  </section>
+
+  <section id="result">
+    <div class="text">
+      <h3>The result</h3>
+      <dl class="result">
+        <dt class="ok">Verified</dt>
+        <dd>The fingerprint on the page matches the words read. Against accidental misreadings, a wrong seed passes this check at most once in a million scans.</dd>
+        <dt class="warn">Not verified</dt>
+        <dd>No fingerprint, or it does not match, or it is unreadable. Haller shows its best reading; check each word against the page.</dd>
+        <dt class="err">No seed found</dt>
+        <dd>Haller could not find 12 or 24 words. Scan again: flat page, good light, whole page in view.</dd>
+      </dl>
+    </div>
+    <div class="shots two four" id="shots-result">
+      <figure class="figure"><img src="img/screens/result-all-match.png" alt="Scan result: checksum, fingerprint and Word Check Code all match; button Load seed" loading="lazy"><figcaption>All match: review optional, still recommended.</figcaption></figure>
+      <figure class="figure"><img src="img/screens/result-fingerprint-only.png" alt="Scan result: verified by the fingerprint, no Word Check Code; button Check 12 words" loading="lazy"><figcaption>Fingerprint only: check each word.</figcaption></figure>
+      <figure class="figure"><img src="img/screens/result-not-verified.png" alt="Scan result: no fingerprint, not verified; button Check 12 words" loading="lazy"><figcaption>No fingerprint: not verified.</figcaption></figure>
+      <figure class="figure"><img src="img/screens/result-checksum.png" alt="Scan result: low confidence, checksum failed; button Check 12 words" loading="lazy"><figcaption>One word wrong: checksum fails.</figcaption></figure>
+    </div>
+    <div class="text">
+      <details class="more"><summary>The four lines of the result screen</summary>
+        <p>The lines are: the reader's confidence, the checksum, the fingerprint and the WCC. Each shows ✓ (passed, or high confidence), ⊗ (failed, or low confidence) or – (nothing to check). A status line below says what to do.</p>
+        <p>When the seed is Verified but a WCC is read and does not match, the screen says so, and you check each word.</p>
+        <p>Not verified shows the best reading with a confidence (low, medium, high). The confidence is a hint, not a proof.</p>
+        <p>No seed found: words cut off at the edge, writing too small, or not 12 or 24 words.</p>
+      </details>
+    </div>
+  </section>
+
+  <section id="confirm">
+    <div class="text">
+      <h2>4. Review the words</h2>
+      <p>Haller saves you the typing, not the reading. You confirm every word, except when the checksum, the fingerprint and the WCC all match the same seed: the review is then optional, and still recommended.</p>
+      <ul>
+        <li>One screen per word: the word as the camera saw it and Haller's reading. One click confirms.</li>
+        <li>The order: first the word the WCC points to, then the doubtful words, then the others.</li>
+      </ul>
+    </div>
+    <div class="shots two" id="shots-confirm">
+      <figure class="figure"><img src="img/screens/word-review.png" alt="Word review screen: the word as the camera saw it and the reading to confirm" loading="lazy"><figcaption>Review of one word.</figcaption></figure>
+      <figure class="figure"><img src="img/screens/check-code-screen.png" alt="Word Check Code screen: six letters to write on the backup" loading="lazy"><figcaption>After a full review: the WCC to write on your backup.</figcaption></figure>
+    </div>
+    <div class="text">
+      <details class="more"><summary>Buttons and the one-click condition</summary>
+        <p>The <b>Other word</b> button shows Haller's next guesses, then a keyboard.</p>
+        <p><b>Load seed</b> without review (with <b>Check words</b> next to it) is offered only when all of these hold: the checksum passes; the fingerprint matches; the WCC is read and matches the same seed; the WCC was not used to correct or pick any word. A seed Verified by the fingerprint alone still requires the full review. In every other case, the only button is <b>Check 12 words</b> (or 24).</p>
+      </details>
+    </div>
+  </section>
+
+  <section class="text" id="load">
+    <h2>5. Load the seed</h2>
+    <p>The seed is loaded after the review, or in one click when the review is optional. If the words you confirm fail the checksum, the device says so and loads nothing.</p>
+    <p>After a full review, if no WCC was read, the device offers to show the WCC so you can write it on the backup. It warns that the page may already carry a code Haller did not read.</p>
+  </section>
+
+  <section class="text" id="limits">
+    <h2>Limits</h2>
+    <ul>
+      <li>No reader protects against a backup modified on purpose. Only a fingerprint you also keep in a separate place does.</li>
+      <li>Haller is new software. The WCC is an experimental proposal, not a standard.</li>
+    </ul>
+    <details class="more"><summary>The numbers behind these limits</summary>
+      <p>The bound of <b>Verified</b> (at most once in a million scans, see <a href="#result">The result</a>) comes from the 32-bit fingerprint, with at most three candidate seeds compared per scan. It is the only proven bound.</p>
+      <p>With the WCC as well, the estimated risk is far lower, comparable to scanning a SeedQR, if misreadings of the words and of the code are independent. <a href="word-check-code.html#probabilities">Figures and assumptions →</a></p>
+      <p>Neither Haller nor a SeedQR protects against a backup modified on purpose.</p>
+    </details>
+    <p class="row" style="margin-top:1.6em"><a class="btn primary" href="demo.html">Try it in your browser</a><a class="btn" href="word-check-code.html">The Word Check Code</a></p>
+  </section>
+</main>
+<footer id="foot"></footer>
+<script type="module" src="common.js"></script>
+<script type="module" src="diagram.js"></script>
+</body>
+</html>

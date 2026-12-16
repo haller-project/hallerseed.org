@@ -1,0 +1,27 @@
+[project]
+name = "hallerseed-site"
+version = "1.0.0"
+description = "Source of hallerseed.org: the static site of the Haller project, its server and its contribution server"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "starlette>=0.46",
+    "uvicorn>=0.34",
+    "python-multipart>=0.0.20",
+    "pillow>=11",
+    "pillow-heif>=0.22",
+    "embit>=0.8",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "httpx>=0.28",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

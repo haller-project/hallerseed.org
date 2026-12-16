@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="emu/coi.js"></script>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Test seed library — Haller</title>
+<meta name="description" content="Hundreds of photos of handwritten test seeds, filtered by writing, layout, mistakes and expected result, to try with Haller.">
+</head>
+<body data-page="library">
+<header id="top"></header>
+<main class="wrap">
+  <h1>Test seed library</h1>
+  <p class="lead">Handwritten test seeds, real and generated, with what Haller should read on each. Open a page for details, or scan it in the <a href="demo.html">demo</a>.</p>
+  <div class="fbar"><button class="btn small" id="fopen" type="button">Filters</button><span class="count" id="count2" style="margin:0"></span></div>
+  <div class="lib">
+    <aside class="filters card" id="filters" aria-label="Filters">
+      <div class="fsheet-head"><b style="flex:1">Filters</b><button class="btn small" id="fclose" type="button">Close</button></div>
+      <div class="fbody" id="fbody"></div>
+      <p style="margin:0 0 4px" class="hide-sheet"><button class="btn small" id="reset" type="button">Clear filters</button></p>
+      <div class="fsheet-foot"><button class="btn" id="reset2" type="button">Clear</button><button class="btn primary" id="fshow" type="button">Show pages</button></div>
+    </aside>
+    <section>
+      <div class="count" id="count">Loading…</div>
+      <div class="thumbs" id="thumbs"></div>
+      <button class="btn more" id="more" type="button" hidden>Show more</button>
+      <p class="muted small" style="margin-top:2em">Generated pages: handwriting and photos generated for testing, from random test seeds. Real photos are published with the consent of the person who sent them: under <a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="license">CC0 1.0</a> when sent from this site, as part of the open training dataset when sent to a previous Haller site. <a href="contribute.html">Add yours →</a></p>
+    </section>
+  </div>
+</main>
+<dialog id="dlg"><div class="dhead"><div class="dtitle"><h3 id="dtitle" tabindex="-1" autofocus></h3><span class="muted small mono" id="did"></span></div>
+  <div class="dactions"><a class="btn small primary" id="try-pi" href="#">Try on Pi Zero</a><a class="btn small primary" id="try-esp32" href="#">Try on ESP32-P4</a></div>
+  <button class="btn small dclose" id="dclose" type="button" aria-label="Close">✕</button></div>
+  <div class="dbody" id="dbody"></div></dialog>
+<footer id="foot"></footer>
+<script type="module" src="common.js"></script>
+<script type="module" src="library.js"></script>
+</body>
+</html>

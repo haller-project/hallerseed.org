@@ -1,0 +1,1010 @@
+{
+ "description": "Test vectors for the Word Check Code (WCC), specification version 0.1.0.",
+ "conventions": {
+  "field": "GF(2^12) modulo x^12 + x^6 + x^4 + x + 1 (0x1053); bit i of an integer is the coefficient of x^i",
+  "version_tag": 1473,
+  "alphabet": "GHJKMNPQRSTUWXYZ",
+  "indices": "word indices in the BIP39 word list, 0 to 2047",
+  "parity": "the two parity symbols p[0], p[1] as integers, 0 to 4095",
+  "positions": "word positions and letter groups are 0-based, from the left",
+  "erasures": "word positions marked unknown by the input; words outside the word list are erased too; a letter group with a character outside the alphabet is erased",
+  "mnemonic": "words separated by one space; '?' stands for an unknown word",
+  "fingerprint": "BIP32 master key fingerprint with the empty passphrase, to identify the mnemonic",
+  "verify.result": "agree | disagree | code_unreadable | invalid_input (the results of verification mode)",
+  "correct.result": "ok: the decoder returns a proposal, to be confirmed by the user | fail: the decoder fails",
+  "changed_words": "word positions that differ from the input, and every erased word position",
+  "corrected_groups": "letter groups that were not erased and differ from the code read",
+  "reconstructed_groups": "letter groups that were erased",
+  "missing_word.proposals": "distinct proposals; position is the first insertion position that gives the proposal; the procedure succeeds only with exactly one proposal",
+  "true_mnemonic": "present when the proposal or the failure comes from errors beyond the capacity of the code"
+ },
+ "valid": [
+  {
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "fingerprint": "73c5da0a",
+   "indices": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    3
+   ],
+   "parity": [
+    2053,
+    984
+   ],
+   "code": "RGN KXR"
+  },
+  {
+   "language": "english",
+   "mnemonic": "legal winner thank year wave sausage worth useful legal winner thank yellow",
+   "fingerprint": "b8688df1",
+   "indices": [
+    1019,
+    2015,
+    1790,
+    2039,
+    1983,
+    1533,
+    2031,
+    1919,
+    1019,
+    2015,
+    1790,
+    2040
+   ],
+   "parity": [
+    1752,
+    3414
+   ],
+   "code": "PXR XNP"
+  },
+  {
+   "language": "english",
+   "mnemonic": "letter advice cage absurd amount doctor acoustic avoid letter advice cage above",
+   "fingerprint": "28645006",
+   "indices": [
+    1028,
+    32,
+    257,
+    8,
+    64,
+    514,
+    16,
+    128,
+    1028,
+    32,
+    257,
+    4
+   ],
+   "parity": [
+    3701,
+    3257
+   ],
+   "code": "YQN WUS"
+  },
+  {
+   "language": "english",
+   "mnemonic": "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong",
+   "fingerprint": "3f635a63",
+   "indices": [
+    2047,
+    2047,
+    2047,
+    2047,
+    2047,
+    2047,
+    2047,
+    2047,
+    2047,
+    2047,
+    2047,
+    2037
+   ],
+   "parity": [
+    148,
+    615
+   ],
+   "code": "GSM JPQ"
+  },
+  {
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon address",
+   "fingerprint": "3726240e",
+   "indices": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    27
+   ],
+   "parity": [
+    702,
+    2008
+   ],
+   "code": "JUY QXR"
+  },
+  {
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon agent",
+   "fingerprint": "e08b8ac3",
+   "indices": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    39
+   ],
+   "parity": [
+    2433,
+    3648
+   ],
+   "code": "SRH YMG"
+  },
+  {
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon admit",
+   "fingerprint": "359c0843",
+   "indices": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    29
+   ],
+   "parity": [
+    1081,
+    1749
+   ],
+   "code": "MKS PXN"
+  },
+  {
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art",
+   "fingerprint": "5436d724",
+   "indices": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    102
+   ],
+   "parity": [
+    698,
+    2496
+   ],
+   "code": "JUT SWG"
+  },
+  {
+   "language": "english",
+   "mnemonic": "legal winner thank year wave sausage worth useful legal winner thank year wave sausage worth useful legal winner thank year wave sausage worth title",
+   "fingerprint": "0d9250da",
+   "indices": [
+    1019,
+    2015,
+    1790,
+    2039,
+    1983,
+    1533,
+    2031,
+    1919,
+    1019,
+    2015,
+    1790,
+    2039,
+    1983,
+    1533,
+    2031,
+    1919,
+    1019,
+    2015,
+    1790,
+    2039,
+    1983,
+    1533,
+    2031,
+    1815
+   ],
+   "parity": [
+    2627,
+    80
+   ],
+   "code": "TMK GNG"
+  },
+  {
+   "language": "english",
+   "mnemonic": "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo vote",
+   "fingerprint": "244c267a",
+   "indices": [
+    2047,
+    2047,
+    2047,
+    2047,
+    2047,
+    2047,
+    2047,
+    2047,
+    2047,
+    2047,
+    2047,
+    2047,
+    2047,
+    2047,
+    2047,
+    2047,
+    2047,
+    2047,
+    2047,
+    2047,
+    2047,
+    2047,
+    2047,
+    1967
+   ],
+   "parity": [
+    3440,
+    990
+   ],
+   "code": "XQG KXY"
+  },
+  {
+   "language": "english",
+   "mnemonic": "ozone drill grab fiber curtain grace pudding thank cruise elder eight picnic",
+   "fingerprint": "a07d432c",
+   "indices": [
+    1268,
+    535,
+    810,
+    685,
+    433,
+    811,
+    1385,
+    1790,
+    421,
+    570,
+    567,
+    1313
+   ],
+   "parity": [
+    2733,
+    1412
+   ],
+   "code": "TTX NRM"
+  },
+  {
+   "language": "english",
+   "mnemonic": "void come effort suffer camp survey warrior heavy shoot primary clutch crush open amazing screen patrol group space point ten exist slush involve unfold",
+   "fingerprint": "f57f296d",
+   "indices": [
+    1964,
+    368,
+    565,
+    1733,
+    262,
+    1749,
+    1978,
+    851,
+    1588,
+    1365,
+    356,
+    424,
+    1241,
+    62,
+    1548,
+    1289,
+    823,
+    1666,
+    1338,
+    1783,
+    638,
+    1634,
+    945,
+    1897
+   ],
+   "parity": [
+    96,
+    2258
+   ],
+   "code": "GPG RXJ"
+  },
+  {
+   "language": "english",
+   "mnemonic": "car come can hard nice hand rain nose there fine core charge",
+   "fingerprint": "637d6d16",
+   "indices": [
+    274,
+    368,
+    263,
+    841,
+    1195,
+    838,
+    1416,
+    1203,
+    1795,
+    694,
+    386,
+    308
+   ],
+   "parity": [
+    3247,
+    1629
+   ],
+   "code": "WTZ PNX"
+  },
+  {
+   "language": "english",
+   "mnemonic": "change year charge wear bind theme bind over night hard there mail",
+   "fingerprint": "9cd79e5d",
+   "indices": [
+    305,
+    2039,
+    308,
+    1987,
+    178,
+    1792,
+    178,
+    1263,
+    1196,
+    841,
+    1795,
+    1073
+   ],
+   "parity": [
+    3304,
+    2529
+   ],
+   "code": "WYR SYH"
+  },
+  {
+   "language": "spanish",
+   "mnemonic": "ábaco ábaco ábaco ábaco ábaco ábaco ábaco ábaco ábaco ábaco ábaco abierto",
+   "fingerprint": "1b6aef92",
+   "indices": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    3
+   ],
+   "parity": [
+    2053,
+    984
+   ],
+   "code": "RGN KXR"
+  }
+ ],
+ "verify": [
+  {
+   "description": "canonical form",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "code": "RGN KXR",
+   "result": "agree"
+  },
+  {
+   "description": "lower case",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "code": "rgn kxr",
+   "result": "agree"
+  },
+  {
+   "description": "no separator",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "code": "RGNKXR",
+   "result": "agree"
+  },
+  {
+   "description": "hyphen separator",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "code": "RGN-KXR",
+   "result": "agree"
+  },
+  {
+   "description": "extra spaces and mixed case",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "code": " rg NK  XR",
+   "result": "agree"
+  },
+  {
+   "description": "24 words",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art",
+   "code": "JUT SWG",
+   "result": "agree"
+  },
+  {
+   "description": "Spanish word list: same indices, same code",
+   "language": "spanish",
+   "mnemonic": "ábaco ábaco ábaco ábaco ábaco ábaco ábaco ábaco ábaco ábaco ábaco abierto",
+   "code": "RGN KXR",
+   "result": "agree"
+  },
+  {
+   "description": "one wrong word",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon ability abandon abandon abandon about",
+   "code": "RGN KXR",
+   "result": "disagree"
+  },
+  {
+   "description": "one wrong word, last position, 24 words",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon zoo",
+   "code": "JUT SWG",
+   "result": "disagree"
+  },
+  {
+   "description": "two wrong words",
+   "language": "english",
+   "mnemonic": "abandon abandon able abandon abandon abandon abandon abandon abandon zoo abandon about",
+   "code": "RGN KXR",
+   "result": "disagree"
+  },
+  {
+   "description": "two words swapped",
+   "language": "english",
+   "mnemonic": "come car can hard nice hand rain nose there fine core charge",
+   "code": "WTZ PNX",
+   "result": "disagree"
+  },
+  {
+   "description": "near-identical words, car written as core",
+   "language": "english",
+   "mnemonic": "core come can hard nice hand rain nose there fine core charge",
+   "code": "WTZ PNX",
+   "result": "disagree"
+  },
+  {
+   "description": "one wrong letter",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "code": "RGN KXG",
+   "result": "disagree"
+  },
+  {
+   "description": "one wrong word and one wrong letter",
+   "language": "english",
+   "mnemonic": "zoo abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "code": "RGN KXG",
+   "result": "disagree"
+  },
+  {
+   "description": "code of the same words with another length",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon address",
+   "code": "SRH YMG",
+   "result": "disagree"
+  },
+  {
+   "description": "words fail the BIP39 checksum, code computed on them",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon",
+   "code": "RGZ KWG",
+   "result": "disagree"
+  },
+  {
+   "description": "letter V is outside the alphabet",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "code": "RGV KXR",
+   "result": "code_unreadable"
+  },
+  {
+   "description": "unreadable letter marked ?",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "code": "?GN KXR",
+   "result": "code_unreadable"
+  },
+  {
+   "description": "digit in the code",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "code": "RGN 6XR",
+   "result": "code_unreadable"
+  },
+  {
+   "description": "five letters",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "code": "RGNKX",
+   "result": "code_unreadable"
+  },
+  {
+   "description": "seven letters",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "code": "RGNKXRG",
+   "result": "code_unreadable"
+  },
+  {
+   "description": "word outside the word list",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandn abandon abandon abandon abandon abandon abandon abandon about",
+   "code": "RGN KXR",
+   "result": "invalid_input"
+  },
+  {
+   "description": "eleven words",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon",
+   "code": "RGN KXR",
+   "result": "invalid_input"
+  }
+ ],
+ "correct": [
+  {
+   "description": "no error",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "code": "RGN KXR",
+   "erasures": [],
+   "result": "ok",
+   "proposed_mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "proposed_code": "RGN KXR",
+   "changed_words": [],
+   "corrected_groups": [],
+   "reconstructed_groups": []
+  },
+  {
+   "description": "one wrong word",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon ability abandon abandon abandon about",
+   "code": "RGN KXR",
+   "erasures": [],
+   "result": "ok",
+   "proposed_mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "proposed_code": "RGN KXR",
+   "changed_words": [
+    7
+   ],
+   "corrected_groups": [],
+   "reconstructed_groups": []
+  },
+  {
+   "description": "one wrong word, first position",
+   "language": "english",
+   "mnemonic": "zoo abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "code": "RGN KXR",
+   "erasures": [],
+   "result": "ok",
+   "proposed_mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "proposed_code": "RGN KXR",
+   "changed_words": [
+    0
+   ],
+   "corrected_groups": [],
+   "reconstructed_groups": []
+  },
+  {
+   "description": "one wrong word, last position, 24 words",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon zoo",
+   "code": "JUT SWG",
+   "erasures": [],
+   "result": "ok",
+   "proposed_mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art",
+   "proposed_code": "JUT SWG",
+   "changed_words": [
+    23
+   ],
+   "corrected_groups": [],
+   "reconstructed_groups": []
+  },
+  {
+   "description": "near-identical words, car written as core",
+   "language": "english",
+   "mnemonic": "core come can hard nice hand rain nose there fine core charge",
+   "code": "WTZ PNX",
+   "erasures": [],
+   "result": "ok",
+   "proposed_mnemonic": "car come can hard nice hand rain nose there fine core charge",
+   "proposed_code": "WTZ PNX",
+   "changed_words": [
+    0
+   ],
+   "corrected_groups": [],
+   "reconstructed_groups": []
+  },
+  {
+   "description": "one wrong letter: only a letter group changes",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "code": "RGN KXG",
+   "erasures": [],
+   "result": "ok",
+   "proposed_mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "proposed_code": "RGN KXR",
+   "changed_words": [],
+   "corrected_groups": [
+    1
+   ],
+   "reconstructed_groups": []
+  },
+  {
+   "description": "letter V erases its group",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "code": "RGV KXR",
+   "erasures": [],
+   "result": "ok",
+   "proposed_mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "proposed_code": "RGN KXR",
+   "changed_words": [],
+   "corrected_groups": [],
+   "reconstructed_groups": [
+    0
+   ]
+  },
+  {
+   "description": "two words erased",
+   "language": "english",
+   "mnemonic": "abandon abandon ? abandon abandon abandon abandon abandon abandon ? abandon about",
+   "code": "RGN KXR",
+   "erasures": [
+    2,
+    9
+   ],
+   "result": "ok",
+   "proposed_mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "proposed_code": "RGN KXR",
+   "changed_words": [
+    2,
+    9
+   ],
+   "corrected_groups": [],
+   "reconstructed_groups": []
+  },
+  {
+   "description": "two words erased, wrong words still written there",
+   "language": "english",
+   "mnemonic": "abandon abandon able abandon abandon abandon abandon abandon abandon zoo abandon about",
+   "code": "RGN KXR",
+   "erasures": [
+    2,
+    9
+   ],
+   "result": "ok",
+   "proposed_mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "proposed_code": "RGN KXR",
+   "changed_words": [
+    2,
+    9
+   ],
+   "corrected_groups": [],
+   "reconstructed_groups": []
+  },
+  {
+   "description": "one word erased, last position, 24 words",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon ?",
+   "code": "JUT SWG",
+   "erasures": [
+    23
+   ],
+   "result": "ok",
+   "proposed_mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art",
+   "proposed_code": "JUT SWG",
+   "changed_words": [
+    23
+   ],
+   "corrected_groups": [],
+   "reconstructed_groups": []
+  },
+  {
+   "description": "word outside the word list is erased",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandn abandon abandon abandon abandon abandon abandon abandon about",
+   "code": "RGN KXR",
+   "erasures": [],
+   "result": "ok",
+   "proposed_mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "proposed_code": "RGN KXR",
+   "changed_words": [
+    3
+   ],
+   "corrected_groups": [],
+   "reconstructed_groups": []
+  },
+  {
+   "description": "one word erased and one letter group erased",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon ? abandon abandon abandon about",
+   "code": "R?N KXR",
+   "erasures": [
+    7
+   ],
+   "result": "ok",
+   "proposed_mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "proposed_code": "RGN KXR",
+   "changed_words": [
+    7
+   ],
+   "corrected_groups": [],
+   "reconstructed_groups": [
+    0
+   ]
+  },
+  {
+   "description": "both letter groups erased: no check left",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "code": "??? ???",
+   "erasures": [],
+   "result": "ok",
+   "proposed_mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "proposed_code": "RGN KXR",
+   "changed_words": [],
+   "corrected_groups": [],
+   "reconstructed_groups": [
+    0,
+    1
+   ]
+  },
+  {
+   "description": "Spanish word list, one wrong word",
+   "language": "spanish",
+   "mnemonic": "ábaco ábaco ábaco ábaco ábaco zurdo ábaco ábaco ábaco ábaco ábaco abierto",
+   "code": "RGN KXR",
+   "erasures": [],
+   "result": "ok",
+   "proposed_mnemonic": "ábaco ábaco ábaco ábaco ábaco ábaco ábaco ábaco ábaco ábaco ábaco abierto",
+   "proposed_code": "RGN KXR",
+   "changed_words": [
+    5
+   ],
+   "corrected_groups": [],
+   "reconstructed_groups": []
+  },
+  {
+   "description": "two wrong words, not marked",
+   "language": "english",
+   "mnemonic": "abandon abandon able abandon abandon abandon abandon abandon abandon zoo abandon about",
+   "code": "RGN KXR",
+   "erasures": [],
+   "result": "fail"
+  },
+  {
+   "description": "two words swapped",
+   "language": "english",
+   "mnemonic": "come car can hard nice hand rain nose there fine core charge",
+   "code": "WTZ PNX",
+   "erasures": [],
+   "result": "fail"
+  },
+  {
+   "description": "three erasures",
+   "language": "english",
+   "mnemonic": "abandon ? ? abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "code": "??? KXR",
+   "erasures": [
+    1,
+    2
+   ],
+   "result": "fail"
+  },
+  {
+   "description": "one word erased and one more wrong word, not marked",
+   "language": "english",
+   "mnemonic": "abandon ? abandon abandon abandon zoo abandon abandon abandon abandon abandon about",
+   "code": "RGN KXR",
+   "erasures": [
+    1
+   ],
+   "result": "fail"
+  },
+  {
+   "description": "code of five letters",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "code": "RGNKX",
+   "erasures": [],
+   "result": "fail"
+  },
+  {
+   "description": "eleven words",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon",
+   "code": "RGN KXR",
+   "erasures": [],
+   "result": "fail"
+  },
+  {
+   "description": "erased position outside the words",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "code": "RGN KXR",
+   "erasures": [
+    12
+   ],
+   "result": "fail"
+  },
+  {
+   "description": "same position erased twice",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "code": "RGN KXR",
+   "erasures": [
+    3,
+    3
+   ],
+   "result": "fail"
+  },
+  {
+   "description": "code with a non-ASCII space",
+   "language": "english",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "code": "RGN KXR",
+   "erasures": [],
+   "result": "fail"
+  },
+  {
+   "description": "two wrong words, not marked, taken for one wrong word: the proposal is wrong",
+   "language": "english",
+   "mnemonic": "rail mother public joy keen frown hope develop like pet sister garlic",
+   "code": "PKM YZM",
+   "erasures": [],
+   "result": "ok",
+   "proposed_mnemonic": "rail mother public joy keen frown hope develop like pet doctor garlic",
+   "proposed_code": "PKM YZM",
+   "changed_words": [
+    10
+   ],
+   "corrected_groups": [],
+   "reconstructed_groups": [],
+   "true_mnemonic": "rail mother public retire keen frown hope good like pet sister garlic"
+  },
+  {
+   "description": "two wrong words, not marked, taken for one wrong letter group: the words are not validated",
+   "language": "english",
+   "mnemonic": "today riot ceiling adult pole fever flame great physical just double use",
+   "code": "RJT TTM",
+   "erasures": [],
+   "result": "ok",
+   "proposed_mnemonic": "today riot ceiling adult pole fever flame great physical just double use",
+   "proposed_code": "RJT XQR",
+   "changed_words": [],
+   "corrected_groups": [
+    1
+   ],
+   "reconstructed_groups": [],
+   "true_mnemonic": "must riot ceiling discover pole fever flame great physical just double use"
+  },
+  {
+   "description": "two words erased and a third wrong word: a reconstructed index is 2048 or more",
+   "language": "english",
+   "mnemonic": "? bar ozone admit cherry expire avoid govern speak next man ?",
+   "code": "XNK HHK",
+   "erasures": [
+    0,
+    11
+   ],
+   "result": "fail",
+   "true_mnemonic": "juice bar ozone admit cherry dance avoid govern speak next man exit"
+  },
+  {
+   "description": "two words erased and a third wrong word: the BIP39 checksum fails",
+   "language": "english",
+   "mnemonic": "? ? juice shove birth congress crazy stomach forum army put dignity",
+   "code": "KUS KUH",
+   "erasures": [
+    0,
+    1
+   ],
+   "result": "fail",
+   "true_mnemonic": "venue enact juice shove birth congress crazy scatter forum army put dignity"
+  }
+ ],
+ "missing_word": [
+  {
+   "description": "12 words, word 4 missing",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "code": "RGN KXR",
+   "proposals": [
+    {
+     "position": 0,
+     "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+    }
+   ]
+  },
+  {
+   "description": "12 words, word 0 missing",
+   "mnemonic": "come can hard nice hand rain nose there fine core charge",
+   "code": "WTZ PNX",
+   "proposals": [
+    {
+     "position": 0,
+     "mnemonic": "car come can hard nice hand rain nose there fine core charge"
+    }
+   ]
+  },
+  {
+   "description": "24 words, word 23 missing",
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon",
+   "code": "JUT SWG",
+   "proposals": [
+    {
+     "position": 23,
+     "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art"
+    }
+   ]
+  }
+ ]
+}

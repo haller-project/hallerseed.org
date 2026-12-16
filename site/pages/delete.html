@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="emu/coi.js"></script>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Delete your photo — Haller</title>
+<meta name="robots" content="noindex">
+</head>
+<body data-page="delete" data-api="collect/">
+<header id="top"></header>
+<main class="wrap" style="max-width:680px">
+  <h1>Delete your photo</h1>
+  <div id="box"><p>This deletes your photo and everything recorded with it. It leaves the library at the next update of the site. This cannot be undone.</p>
+    <p><button class="btn" id="del" type="button" style="border-color:var(--err)">Delete my photo</button></p></div>
+</main>
+<footer id="foot"></footer>
+<script type="module" src="common.js"></script>
+<script type="module">
+  // the token stays in the fragment of the link: it is never sent in a request line or a referrer
+  import { esc } from "./common.js";
+  const API = new URL(document.body.dataset.api || "collect/", location.href);
+  const token = new URLSearchParams(location.hash.slice(1)).get("t") || "";
+  const box = document.getElementById("box");
+  if (!/^[A-Za-z0-9_-]{8,}$/.test(token)) box.innerHTML = "<p>This link is incomplete.</p>";
+  document.getElementById("del")?.addEventListener("click", async () => {
+    try {
+      const r = await fetch(new URL("delete/" + token, API), { method: "POST" });
+      box.innerHTML = r.ok ? "<p class='res-ok'>Your photo and everything recorded with it have been deleted.</p>"
+        : r.status === 404 ? "<p>This link is unknown or the photo was already deleted.</p>"
+        : "<p style='color:var(--err)'>Server error (" + esc(r.status) + "). Try again later.</p>";
+    } catch (e) { box.innerHTML = "<p style='color:var(--err)'>" + esc(e.message) + "</p>"; }
+  });
+</script>
+</body>
+</html>

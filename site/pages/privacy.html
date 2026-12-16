@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="emu/coi.js"></script>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Privacy — Haller</title>
+<meta name="description" content="What the Haller site keeps in your browser, what it sends when you add a photo to the library, and how to delete it.">
+</head>
+<body data-page="privacy">
+<header id="top"></header>
+<main class="wrap" style="max-width:780px">
+  <h1>Privacy</h1>
+  <p><b>Use test seeds only.</b> Never write, photograph or send a seed that holds or will hold funds. The seeds generated here are random test seeds; treat them as public.</p>
+  <h2>What stays in your browser</h2>
+  <p>The demo, the seed generator and every reading run entirely in your browser. Photos you take or open on the <a href="demo.html">Demo</a> page without sharing them, and photos you try with <b>Demo only</b> on the <a href="contribute.html">Contribute</a> page, are never sent anywhere. The site loads no resource from another domain and uses no third-party analytics or trackers (it counts its own use: see Usage statistics). Your browser stores the demo's speed setting and speed measurement.</p>
+  <h2>What is sent when you add a photo to the library</h2>
+  <p>With the <b>Add it to the library</b> choice of the Contribute page:</p>
+  <ul>
+    <li>A request for a test seed when the page opens (the same seed is shown again if you reload it in the same tab), and when you ask for a new one.</li>
+    <li>When you press Send: the photo, the token of that test seed, your consent and the optional details you fill in (writing, paper, writing tool).</li>
+    <li>Whether the photo came from a phone camera or a file.</li>
+  </ul>
+  <h2>Photos shared from the Demo page</h2>
+  <p>When you open a photo or use your camera on the <a href="demo.html">Demo</a> page, you choose first: <b>Share this photo</b> or <b>Don't share</b>. With Don't share, the photo is not sent. With Share, the photo, your consent and whether it came from a camera or a file are sent, as for Contribute.</p>
+  <ul>
+    <li>The shared photo stays private until a check establishes exactly which words are written on it (Haller's reading, a word-by-word visual check, the BIP39 checksum, and the fingerprint and Word Check Code if written). It then follows the rules of the Contribute photos below.</li>
+    <li>If the words cannot be established with certainty, the photo stays private: it is never published and never used for training.</li>
+  </ul>
+  <h2>Check for funds</h2>
+  <p>Before any shared photo is published, its seed is checked for funds, with our own Bitcoin node only (no third-party service): the first 20 receive and 20 change addresses of the standard paths (BIP44, BIP49, BIP84, BIP86, account 0) must have no history. A photo of a seed with any history is deleted at once and never published.</p>
+  <h2>Usage statistics</h2>
+  <p>The site counts how it is used, to see what works and what to improve. The statistics stay on our own server: no third-party service is involved.</p>
+  <ul>
+    <li><b>Pages.</b> For each page shown: the date, the page, the site you came from (its domain only), the type of device (phone, tablet or computer), the browser family and the country given by the network provider.</li>
+    <li><b>Features.</b> Named events, for example: emulator loaded (and its loading time), emulator failed (the type of failure from a fixed list, never the error text), test page chosen (its number in the library), photo opened, reading started, result shown (Verified, Not verified or no seed, and the confidence), word-by-word review started or finished, filters used, test seed generated (12 or 24 words), photo sent, link to another site followed.</li>
+    <li><b>Unique visitors</b> are estimated with a key computed from your IP address and browser, mixed with a random value that changes every day. The key cannot be turned back into your address, and the keys of two days cannot be linked.</li>
+    <li><b>Never counted:</b> a photo, a word, a fingerprint, a Word Check Code, or anything you type. Your IP address is not stored.</li>
+    <li>The detailed records are kept 90 days. After that, only daily totals remain.</li>
+  </ul>
+  <h2>What is stored</h2>
+  <ul>
+    <li>Your photo, with all its metadata removed on arrival (EXIF, location, camera, date taken): only the pixels are kept, turned upright.</li>
+    <li>Each test seed handed out. A seed that no photo uses is deleted after seven days. With a photo: that seed, your optional answers, your consent and the version of its wording.</li>
+    <li>The day your photo was received (not the date it was taken), its original size in megapixels, rounded (from the pixel dimensions recorded in the file), and a sharpness score computed from the pixels. They tell phone photos apart from signing-device camera photos. The make, model or software of your device is never read or stored.</li>
+    <li>Hourly totals of the activity (seeds handed out, photos received), with nothing about who made them.</li>
+  </ul>
+  <h2>What is not stored</h2>
+  <ul>
+    <li>No IP address, no account, no name. Of your browser and device, only the browser family and the device type of the usage statistics.</li>
+    <li>The servers keep no access log other than the usage statistics above. To limit abuse, the server counts requests for one hour, in memory only, keyed by a salted hash of your IP address, not the address itself.</li>
+    <li>The hosting and network providers of the site and of the collection server handle the connections, including IP addresses and the content sent, under their own privacy policies.</li>
+  </ul>
+  <h2>How your photo is used</h2>
+  <ul>
+    <li><b>Checked first.</b> Before publication, we check that the photo shows the test seed and nothing personal (face, name, address, other document). A photo that fails the check is not published.</li>
+    <li><b>Published in the test seed library</b> of this site, under <a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="license">CC0 1.0</a> (public domain dedication): anyone may copy and reuse it, without attribution. It is published with the test seed written on it and a description of the page written when we check it (layout, writing, fingerprint, Word Check Code); not with the date, your optional answers or the deletion link.</li>
+    <li><b>Used to evaluate and train Haller</b>, and published in its open training dataset.</li>
+  </ul>
+  <h2>Deleting your photo</h2>
+  <p>After sending, you get a personal deletion link, shown once. It deletes the photo and everything recorded with it, and removes it from the library at the next update of the site. Copies already made by others under the license, and versions of the training dataset already published, cannot be recalled.</p>
+  <h2>Source</h2>
+  <p>The reader and its first integration, in SeedSigner, are open source: <a href="https://github.com/haller-project/haller">haller-project/haller</a>, <a href="https://github.com/haller-project/seedsigner-haller">haller-project/seedsigner-haller</a>.</p>
+</main>
+<footer id="foot"></footer>
+<script type="module" src="common.js"></script>
+</body>
+</html>

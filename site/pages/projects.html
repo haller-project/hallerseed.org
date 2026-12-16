@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="emu/coi.js"></script>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Projects using Haller</title>
+<meta name="description" content="Independent signing-device projects that reuse part of Haller: Goldfish, Doomsigner and Faraday.">
+</head>
+<body data-page="projects">
+<header id="top"></header>
+<main class="wrap" style="max-width:780px">
+  <h1>Projects using Haller</h1>
+  <p class="lead">These independent projects reuse part of Haller; all of them started from Haller-1, the first published version of Haller's reader.</p>
+  <div class="scroll"><table>
+    <tr><th>Project</th><th>What it uses</th></tr>
+    <tr><td><a href="https://github.com/getAlby/goldfish">Goldfish</a> (Alby), stateless signer on an RP2350 board</td><td>Haller-1 training data (generated pages, blank-paper photos, font list); a word reader close to Haller-1's, trained by the Goldfish team</td></tr>
+    <tr><td><a href="https://github.com/bitsagarob/doomsigner">Doomsigner</a> (branch <code>haller</code>), SeedSigner fork</td><td>The Haller-1 reader of <a href="https://github.com/haller-project/seedsigner-haller">seedsigner-haller</a>: engine, weights, scan and review screens</td></tr>
+    <tr><td><a href="https://github.com/bitcoinpasada/faraday">Faraday</a> (crate <code>faraday-handwriting</code>), offline signer in Rust</td><td>A Rust rewrite of the Haller-1 networks, with the Haller-1 weights and test vectors</td></tr>
+  </table></div>
+  <p class="muted small" style="margin-top:1.4em">We have not reviewed or audited these projects; being listed is not an endorsement. To add a project, open an issue or a pull request on <a href="https://github.com/haller-project/haller">GitHub</a>.</p>
+</main>
+<footer id="foot"></footer>
+<script type="module" src="common.js"></script>
+</body>
+</html>

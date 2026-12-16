@@ -1,0 +1,34 @@
+{
+ "description": "Files that the site serves outside the password gate, under /pub/, cached by the CDN. Only files listed here (by SHA-256) may be published there; check.py refuses any other file under pub/. Pyodide 314.0.8 distribution, identical to https://cdn.jsdelivr.net/pyodide/v314.0.8/full/ (compared on 2026-12-12).",
+ "source": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/",
+ "files": {
+  "numpy-2.4.6-cp314-cp314-pyemscripten_2026_0_wasm32.whl": {
+   "sha256": "a292c1f5d7d8a2208cd5e94fc467604c131cabcd2fc14fed6eefde121e7fabdf",
+   "size": 2960568
+  },
+  "pillow-12.2.0-cp314-cp314-pyemscripten_2026_0_wasm32.whl": {
+   "sha256": "e29838b7a756e4ee0f27a9cfa9a387ee0dfa2e9dd44be2dd595130b9f9d93ac3",
+   "size": 1037806
+  },
+  "pyodide-lock.json": {
+   "sha256": "5dc2fc119108bc148c7457dc86e7675b5c87e1cafd420b9c34c1eaef7b36c010",
+   "size": 119077
+  },
+  "pyodide.asm.mjs": {
+   "sha256": "22514b8be6980e28a02c8b1d6387ce8dfe666fc4edf8d547cff5dce29ff4d972",
+   "size": 1250259
+  },
+  "pyodide.asm.wasm": {
+   "sha256": "e14d49ceca9b4a0e274ea918f3a898de2d3880b6e5573a6cfe1a2267ecc70329",
+   "size": 9597892
+  },
+  "pyodide.mjs": {
+   "sha256": "1bb8cc14f9405aaa7cd4e00c12edd0a8539de9cc026618d6ee5a9663f367dc70",
+   "size": 17758
+  },
+  "python_stdlib.zip": {
+   "sha256": "2bd3394a145bfbbe5bbc9d9d6ab9136abbb986c6fef6c142b3a2962227aa5c28",
+   "size": 2545550
+  }
+ }
+}

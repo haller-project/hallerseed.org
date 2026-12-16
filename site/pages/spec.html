@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="emu/coi.js"></script>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Word Check Code — draft specification</title>
+<meta name="description" content="Draft specification of the Word Check Code (WCC), an experimental error-correcting check for BIP39 backups.">
+</head>
+<body data-page="check-code">
+<header id="top"></header>
+<main class="wrap text spec">
+<p class="small"><a href="check-code.html">← The check code, explained</a></p>
+<!-- generated from the draft; do not edit by hand -->
+<pre><code>  BIP: ?
+  Layer: Applications
+  Title: Word Check Code for BIP39 mnemonics
+  Authors: pizza-bitcoiner
+  Status: Draft
+  Type: Specification
+  Assigned: ?
+  License: BSD-2-Clause
+  Version: 0.1.0
+  Requires: 32, 39
+</code></pre>
+<blockquote>
+<p>Experimental proposal, version 0.1.0. It has not been submitted to the BIP process and has no BIP number. Comments are welcome.</p>
+</blockquote>
+<h2>Abstract</h2>
+<p>This document specifies the Word Check Code (WCC), six letters computed from the word indices of a BIP39 mnemonic,
+for example <code>RGN KXR</code>. The code is a shortened Reed-Solomon code over GF(2^12). Given the words and the code, a wallet
+detects with certainty any one or two wrong words in verification mode, can locate and propose a correction for one wrong word, and can
+reconstruct up to two words whose positions are known to be unreadable. The code does not depend on the passphrase,
+requires no key derivation, and applies to existing BIP39 backups without changing them. Recording the code is
+recommended but never required.</p>
+<h2>Copyright</h2>
+<p>This BIP and its auxiliary files are licensed under the BSD 2-Clause License.</p>
+<h2>Motivation</h2>
+<p>Most existing backups of bitcoin wallets are BIP39 mnemonics, and their owners are unlikely to migrate them to a new
+format. The BIP39 checksum has 4 bits for 12 words and 8 bits for 24 words. BIP39 states in its section
+<em>Shortcomings</em> that the checksum "is also not able to provide any assistance in correcting errors". This leaves
+several common problems without a standard answer:</p>
+<ul>
+<li><strong>Unreadable words.</strong> Ink fades, paper gets wet, a stamped metal plate has a weak letter. One unreadable word of a
+  12-word mnemonic leaves 2048 candidates, of which about 128 pass the checksum.</li>
+<li><strong>Plausible wrong words.</strong> Many words of the English list differ from another word by one letter (<code>year</code>/<code>wear</code>,
+  <code>hunt</code>/<code>hurt</code>, <code>come</code>/<code>core</code>). A transcription error can produce another valid word, and a 12-word mnemonic with
+  one substituted word passes the checksum with probability 1/16.</li>
+<li><strong>Automated input.</strong> Any input method that can substitute one word for another (word completion, speech
+  recognition, optical recognition of a written backup) produces near misses that the checksum does not separate from
+  the right mnemonic.</li>
+<li><strong>Checking a backup without the passphrase.</strong> The master key fingerprint (BIP32) is sometimes recorded with the
+  words. It detects a wrong mnemonic with probability 1 − 2^-32, but it depends on the passphrase, so it cannot check
+  the words alone of a passphrase-protected wallet. It detects an error but does not locate it: finding one wrong word
+  at an unknown position means deriving every single-word substitution that passes the BIP39 checksum, about
+  <code>n × 2047 / 2^(n/3)</code> evaluations of PBKDF2-HMAC-SHA512 (2048 iterations) followed by an elliptic curve
+  multiplication, that is about 1,500 for 12 words and 190 for 24 words. Two unreadable words at known positions
+  need about 2^18 derivations for 12 words.</li>
+</ul>
+<p>The Word Check Code addresses these cases for existing BIP39 backups. It does not aim to replace SLIP-39 or
+codex32 (BIP-93) for new backups; users who start from scratch and want error correction or secret sharing can
+consider those formats (see <em>Related work</em>). A common specification is needed because a backup created with one
+wallet may be checked or restored with another, many years later.</p>
+<h2>Specification</h2>
+<p>The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and
+"OPTIONAL" in this document are to be interpreted as described in BCP 14 (RFC 2119 and RFC 8174) when, and only when,
+they appear in all capitals.</p>
+<h3>Terminology</h3>
+<ul>
+<li><em>Mnemonic</em>: a list of <code>n</code> words of a BIP39 word list, <code>n</code> ∈ {12, 15, 18, 21, 24}, with a valid BIP39 checksum.</li>
+<li><em>Backup</em>: a physical record of a mnemonic, such as paper or a metal plate.</li>
+<li><em>Check code</em>, or <em>code</em>: the six letters defined here. <em>WCC</em> refers to this specification.</li>
+<li><em>Symbol</em>: an element of GF(4096). A <em>codeword</em> has <code>N = n + 4</code> symbols: two known symbols, <code>n</code> word symbols and two
+  <em>parity symbols</em>.</li>
+<li><em>Received word</em>: the <code>N</code> symbols formed by the two known symbols, the indices of the words entered and the two
+  parity symbols read.</li>
+<li><em>Letter group</em>: the three letters that encode one parity symbol.</li>
+<li><em>Error</em>: a wrong symbol at an unknown position. <em>Erasure</em>: a symbol whose position is known to be unreliable and
+  whose value is unknown.</li>
+<li><em>Encoder</em>: an implementation of <em>Encoding</em>. <em>Decoder</em>: an implementation of <em>Reading a written code</em>, verification
+  mode and correction mode. The output of correction mode is a <em>proposal</em>, which the user confirms or rejects.</li>
+<li><em>Wallet</em>: any software or device that implements this specification, including signing devices.</li>
+</ul>
+<h3>Field and notation</h3>
+<ul>
+<li>GF(4096) is GF(2)[x] / (x^12 + x^6 + x^4 + x + 1). An element is an integer in [0, 4096) whose bit <code>i</code> is the
+  coefficient of <code>x^i</code>; the polynomial is <code>0x1053</code>. Addition is XOR. <code>α</code> is the element <code>x</code> (integer 2); it is
+  primitive.</li>
+<li><code>w[0..n-1]</code> are the indices (0 to 2047) of the words in the BIP39 word list of the mnemonic, after the
+  normalization of BIP39 (NFKD).</li>
+<li>Positions in a codeword are 0-based from the left. Word <code>k</code> is at position <code>2 + k</code>; letter group <code>g</code> (0 or 1) is at
+  position <code>n + 2 + g</code>. The symbol at position <code>i</code> has the <em>locator</em> <code>X_i = α^(N − 1 − i)</code>.</li>
+</ul>
+<h3>Encoding</h3>
+<p>The message is the sequence of <code>n + 2</code> symbols</p>
+<pre><code>m = [ 0x5C1, n, w[0], w[1], …, w[n-1] ]
+</code></pre>
+<p><code>0x5C1</code> is the version tag of format version 1. The format version is independent of the Version header of this
+document. The first two symbols are known to every decoder and are not written.</p>
+<p>The generator polynomial is <code>g(x) = (x − α)(x − α^2) = x^2 + (α + α^2)·x + α^3</code>, that is <code>x^2 + 6x + 8</code> with the
+integer notation above. Interpret <code>m</code> as the coefficients of a polynomial <code>m(x)</code>, highest degree first. The parity
+symbols <code>p[0], p[1]</code> are the coefficients, highest degree first, of the remainder of <code>m(x)·x^2</code> divided by <code>g(x)</code>.
+The codeword is <code>c = m ‖ p</code>. It is a codeword of a shortened Reed-Solomon code of minimum distance 3.</p>
+<p>Each parity symbol is written as three letters of 4 bits, most significant first, from the alphabet</p>
+<pre><code>letter  G H J K M N P Q R S T U W X Y Z
+value   0 1 2 3 4 5 6 7 8 9 a b c d e f
+</code></pre>
+<p>The <em>canonical form</em> of the code is the letter group of <code>p[0]</code>, one space, then the letter group of <code>p[1]</code>, in
+capital letters: <code>RGN KXR</code>.</p>
+<ul>
+<li>Encoders MUST compute the code from the word indices, not from the spelling of the words. The same entropy
+  therefore has the same code in every word list.</li>
+<li>Encoders MUST compute the code only for a mnemonic with a valid BIP39 checksum.</li>
+<li>Wallets MUST display the code in canonical form.</li>
+</ul>
+<h3>Reading a written code</h3>
+<p>A decoder reads a written code as follows:</p>
+<ol>
+<li>Remove ASCII whitespace and ASCII hyphens (U+002D), and convert ASCII lower-case letters to capitals. Any other
+   character is kept and counts as a character outside the alphabet.</li>
+<li>If the result is not exactly six characters long, the code is <em>malformed</em>.</li>
+<li>Otherwise, characters 1 to 3 form group 0 and characters 4 to 6 form group 1. A group that contains a character
+   outside the alphabet (for example <code>V</code>, a digit, or <code>?</code> used to mark an unreadable letter) is an erasure.</li>
+</ol>
+<h3>Verification mode</h3>
+<p>Inputs: the words entered and the written code. The words need not form a mnemonic. The result is the first of the
+following that applies:</p>
+<ul>
+<li><em>invalid input</em>: the number of words is not 12, 15, 18, 21 or 24, or a word is not in the word list;</li>
+<li><em>code unreadable</em>: the code is malformed, or at least one letter group is an erasure;</li>
+<li><em>agree</em>: both syndromes <code>S_j = c(α^j)</code>, <code>j = 1, 2</code>, of the received word are zero, and the BIP39 checksum of the
+  words is valid;</li>
+<li><em>disagree</em>: otherwise, including when the BIP39 checksum fails.</li>
+</ul>
+<p>In verification mode a wallet MUST NOT correct the input and, on disagreement, MUST NOT indicate whether the words or
+the code are wrong; it MAY then offer correction mode. A wallet MUST NOT report that the words and the code agree on
+the basis of correction mode.</p>
+<p>Verification detects with certainty any error affecting at most two symbols: two words, two letter groups, or one word
+and one letter group. Random errors on three or more symbols go undetected with probability at most about 2^-24.</p>
+<h3>Correction mode</h3>
+<p>Inputs: the word indices, the two parity symbols read, and the set <code>E</code> of erased positions. <code>E</code> contains the word
+positions marked unknown by the user or by the input method (distinct positions in [0, n), otherwise the decoder
+fails), the positions of words that are not in the word list, and the letter groups that are erasures. An erased symbol is set to 0 in the received word; its value has no effect on
+the result. Let <code>f = |E|</code> and <code>t = 1</code> if <code>f = 0</code>, <code>t = 0</code> otherwise.</p>
+<p>The decoder fails if <code>n</code> is not a valid length, if the code is malformed, or if <code>f &gt; 2</code>. Otherwise it returns the
+codeword <code>c'</code> such that:</p>
+<ol>
+<li><code>c'</code> starts with the known symbols <code>0x5C1</code> and <code>n</code>;</li>
+<li><code>c'</code> may differ from the received word at the positions of <code>E</code>, and differs from it at no more than <code>t</code> other
+   positions;</li>
+<li>every word symbol of <code>c'</code> is less than 2048;</li>
+<li>the words of <code>c'</code> have a valid BIP39 checksum.</li>
+</ol>
+<p>Because the minimum distance is 3, at most one codeword satisfies conditions 1 and 2. If it does not exist or does not
+satisfy conditions 3 and 4, the decoder fails. Otherwise its output is a proposal: the words and code of <code>c'</code>, the
+changed word positions (the positions where the word differs from the input, and every erased word position), the
+corrected letter groups (groups that were not erased and changed) and the reconstructed letter groups (groups that
+were erased). An algorithm is given in <em>Appendix: decoding</em>.</p>
+<p>A proposal confirms the words only as far as the remaining check allows:</p>
+<ul>
+<li>If a proposal changes no word and corrects a letter group, the words are not confirmed: two wrong words can be
+  decoded as one wrong letter group. The wallet MUST report that the words and the code disagree, unless the words
+  are checked against the master key fingerprint or a known address.</li>
+<li>If a letter group was erased, the words are checked by the other parity symbol only (12 bits), or not at all when
+  both groups are erased.</li>
+</ul>
+<p><strong>Missing word.</strong> This optional procedure extends correction mode. A list of <code>n − 1</code> words with one word missing at an
+unknown position can be completed by running the decoder <code>n</code> times, each time with one erasure inserted at another
+position. The procedure requires every one of the <code>n − 1</code> words to be in the word list and the code to have no
+erased group. A wallet that offers it MUST propose a result only if exactly one distinct mnemonic is found.</p>
+<h3>Use of correction</h3>
+<p>A wallet MAY implement verification mode only, or verification mode and correction mode. A wallet that implements
+correction mode MAY show only the changed word positions and letter groups, without the proposed words; such a wallet
+complies with this specification.</p>
+<ul>
+<li>A wallet MUST NOT run correction mode on input that the user cannot compare with a backup, such as a mnemonic
+  received in a file, a QR code or an API call.</li>
+<li>A wallet MUST NOT use a proposal (derive keys, display addresses, sign, export or store it) before the user has
+  confirmed each changed word. It SHOULD show, for each changed position, the word entered and the proposed word.
+  It MAY return the proposal in an error message and let the user repeat the input.</li>
+<li>The user confirms a changed word by comparing it with the backup. This comparison is not possible when the position
+  is unreadable on the backup, or when the backup itself holds the word that was entered. In that case, the wallet
+  MUST check the proposed mnemonic, with the passphrase if any, against the master key fingerprint or a known address
+  when one is available. Otherwise it MUST warn that the proposal is unconfirmed. This applies in particular to
+  proposals made with two erasures (see <em>Security considerations</em>).</li>
+<li>On disagreement, a wallet SHOULD advise the user not to alter the original backup before checking the words with
+  the fingerprint or a known address.</li>
+</ul>
+<h3>Recording and handling the code</h3>
+<ul>
+<li>A wallet MUST NOT require the user to record the code, and MUST NOT require a code to restore a mnemonic.</li>
+<li>A wallet that generates or displays a mnemonic SHOULD offer to display its code, and MUST let the user decline it.</li>
+<li>A wallet that restores a mnemonic SHOULD ask whether a code was recorded and, if one was, SHOULD check it in
+  verification mode before deriving keys. A missing or unreadable code MUST NOT block restoration.</li>
+<li>This specification does not define where the code is placed on a backup, nor how it is laid out relative to the
+  words or to any other data. A decoder receives the words and the code as separate inputs; no combined string format
+  is defined.</li>
+<li>A wallet SHOULD display the code with a label that identifies it as a check code and not a passphrase, for example
+  "Word Check Code (not a passphrase)", and SHOULD suggest that the user record the label together with the code.</li>
+<li>A wallet MUST treat the code with the same confidentiality as the mnemonic. It MUST NOT include the code in any
+  data it treats as public, such as extended public keys, output descriptors, PSBTs, wallet export files or QR codes
+  for a coordinator, and MUST NOT use the code as a wallet identifier.</li>
+<li>If a passphrase entered by the user, read as described in <em>Reading a written code</em>, gives the two parity symbols of
+  the mnemonic, the wallet SHOULD warn that the input looks like the check code and not a passphrase. Entering the
+  code as a passphrase yields a valid, empty wallet.</li>
+</ul>
+<h2>Rationale</h2>
+<ul>
+<li><strong>Reed-Solomon over word indices.</strong> A wrong word is one wrong symbol, whatever its spelling, so detection and
+  correction count words, the unit in which transcription errors occur. A 24-bit hash of the words, if it is not
+  hardened, can also locate one wrong word by trial at low cost. The Reed-Solomon code adds three properties: certain
+  detection of any two wrong symbols, where a hash misses them with probability 2^-24; deterministic algebraic
+  decoding, without search; and failure and false-proposal rates that can be stated exactly.</li>
+<li><strong>Two modes.</strong> With minimum distance 3, a code detects two errors or corrects one, not both at once. Verification
+  mode never accepts two wrong words. In correction mode, two wrong words, not marked, are decoded as follows
+  (assuming random wrong words; rates confirmed by simulation):</li>
+</ul>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Outcome</th>
+<th>12 words</th>
+<th>24 words</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Decoder fails</td>
+<td>&gt; 99.98 %</td>
+<td>&gt; 99.998 %</td>
+</tr>
+<tr>
+<td>Wrong word proposed, <code>(n − 2) / (4095 · 2^(1 + n/3))</code></td>
+<td>1 in 13,000</td>
+<td>1 in 95,000</td>
+</tr>
+<tr>
+<td>Only a letter group changed, <code>2 / (4095 · 2^(n/3))</code></td>
+<td>1 in 33,000</td>
+<td>1 in 524,000</td>
+</tr>
+</tbody>
+</table></div>
+<p>The computed locator is never that of one of the two wrong words, so only <code>n − 2</code> word positions can receive a
+wrong proposal. Among inputs whose words pass the BIP39 checksum, the last outcome has probability 2/4095, about 1 in
+2,000; this is why such a proposal never confirms the words.</p>
+<ul>
+<li><strong>Swapped and repeated errors.</strong> Two words swapped, or the same wrong word written at two positions that hold the
+  same word, are two errors of the same value <code>e</code> at positions <code>i</code> and <code>j</code>. Then <code>S1 = e·(X_i + X_j)</code> and
+  <code>S2 = e·(X_i + X_j)^2</code>, so the computed locator is <code>X_i + X_j</code>. For every valid <code>n</code> and every pair of word
+  positions, this is not the locator of any word or parity position (checked exhaustively): the decoder always fails
+  and never proposes a wrong correction.</li>
+<li><strong>Why correction is offered at all.</strong> BIP-173 and SLIP-39 recommend that implementations do not suggest corrections
+  beyond pointing to where an error might be, because "correction changes invalid inputs into valid inputs, but if more
+  than a few errors were made then the valid input may not be the correct input" (BIP-173). BIP-93 instead recommends
+  proposing a corrected string and not proceeding without user confirmation. This specification follows BIP-93, with
+  restrictions that address the objection: a proposal is never used before the user confirms each changed word; a
+  proposal that cannot be confirmed against the backup is checked against the fingerprint or a known address; no
+  correction runs on input the user cannot compare with a backup; ambiguous cases fail; and a wallet that prefers the
+  policy of BIP-173 and SLIP-39 complies by reporting positions only. The main use is reconstruction of unreadable
+  words, where the user already knows that the backup is damaged and the alternative is a search.</li>
+<li><strong>GF(4096).</strong> SLIP-39 uses GF(1024) because its words carry 10 bits; BIP39 words carry 11. GF(2048) would fit the
+  indices exactly, but its symbols would not be a whole number of letters. GF(4096) is the smallest field whose
+  symbols contain the word indices and are exactly three 4-bit letters, so a misread letter affects one symbol only.
+  A word symbol of 2048 or more is rejected, which adds a check on reconstructed words.</li>
+<li><strong>Word lists and passphrase.</strong> The code depends only on word indices. It does not change when the same entropy is
+  written in another word list, although the seed does, so a wallet needs the word list to compute or check the code.
+  For word lists whose four-letter prefixes are unique, such as English, wallets that accept words by their first
+  four letters compute the same indices and therefore the same code. When the words are valid in more than one word
+  list, the wallet determines the list as it does for BIP39 itself. The
+  code does not check the passphrase: only the fingerprint, or a known address, checks the mnemonic together with the
+  passphrase. Adding a code to an existing backup requires entering the mnemonic into a device.</li>
+<li><strong>Length in the message.</strong> The symbol <code>n</code> makes the code depend on the number of words. A code recorded for a
+  mnemonic of another valid length agrees only by chance (2^-24).</li>
+<li><strong>Letters rather than extra words.</strong> Two or three extra BIP39 words would be confused with the mnemonic: twelve words
+  followed by three check words form a valid 15-word mnemonic with probability 1/32. Letters do not fully avoid this:
+  10 of the 4096 letter groups are words of the English list (<code>GUN</code>, <code>GYM</code>, <code>NUT</code>, <code>PUT</code>, <code>RUG</code>, <code>RUN</code>, <code>SHY</code>, <code>SPY</code>,
+  <code>SUN</code>, <code>TRY</code>), and one is a word of the Spanish list (<code>SUR</code>). A group copied as an extra word gives 13 or 14 words
+  for a 12-word mnemonic, an invalid length that wallets reject, and the recommended label identifies the code as
+  distinct from the words (see also <em>Open questions</em>, separator).</li>
+<li><strong>No hexadecimal digit, capitals.</strong> The alphabet is disjoint from the hexadecimal digits, so the code cannot be
+  mistaken for a fingerprint or another hexadecimal identifier recorded with a backup, and a character misread as a
+  digit (<code>G</code>/<code>6</code>, <code>S</code>/<code>5</code>, <code>Z</code>/<code>2</code>) falls outside the alphabet and becomes an erasure instead of a silent substitution.
+  The alphabet is the 16 capitals left after removing <code>A</code> to <code>F</code>, <code>I</code> and <code>L</code> (confusable with <code>1</code>), <code>O</code>
+  (confusable with <code>0</code>) and <code>V</code>. <code>V</code> is removed rather than <code>U</code> because a handwritten <code>V</code> can also be read as <code>Y</code>,
+  whereas <code>U</code> has no other close neighbor in the alphabet. <code>G</code> is kept: the confusion <code>g</code>/<code>9</code> concerns the lower-case
+  form. Residual confusions between handwritten capitals (for example <code>M</code>/<code>N</code>, <code>P</code>/<code>R</code>, <code>X</code>/<code>Y</code>) affect a single
+  parity symbol: the decoder locates it, but the words are then checked by 12 bits only and the wallet reports a
+  disagreement unless the fingerprint or a known address confirms them.</li>
+<li><strong>Sixteen symbols, not 32.</strong> A 32-letter alphabet would write the 24 parity bits in 5 characters instead of 6, but
+  only 17 capitals remain outside hexadecimal and <code>I</code>, <code>L</code>, <code>O</code>: such an alphabet would have to reintroduce digits or
+  the letters <code>A</code> to <code>F</code>, as bech32 does. In addition, 5-bit characters are not aligned with 12-bit symbols, so a
+  single misread character could affect both parity symbols: one wrong letter would no longer be corrected, and one
+  unreadable character would erase the whole code.</li>
+<li><strong>Not decimal digits.</strong> Twenty-four bits need eight decimal digits, which do not map onto 12-bit symbols, and digits
+  are easily confused with a hexadecimal fingerprint recorded on the same backup.</li>
+<li><strong>Free placement.</strong> Backups take many forms (cards, metal plates, notebooks), and no single layout suits all of
+  them. The decoder receives the code as a separate input, so its place on the backup has no effect on decoding. The
+  code is secret, unlike the fingerprint; see <em>Security considerations</em> for backups split into partial pieces.</li>
+<li><strong>Two parity symbols.</strong> A code that detects any two wrong words without relying on the BIP39 checksum needs at
+  least 2048^2 values (Singleton bound), hence reveals at least 22 bits; this code reveals 24, because its symbols
+  are 12-bit letter groups. A third parity symbol is discussed in <em>Open questions</em>.</li>
+<li><strong>Constants.</strong> <code>0x5C1</code> is an arbitrary non-zero version tag. <code>x^12 + x^6 + x^4 + x + 1</code> is a primitive pentanomial
+  of degree 12. The roots <code>α, α^2</code> follow the narrow-sense convention.</li>
+</ul>
+<h2>Related work</h2>
+<ul>
+<li><strong>SLIP-39</strong> (<a href="https://github.com/satoshilabs/slips/blob/master/slip-0039.md">source</a>) defines a new mnemonic format with
+  Shamir secret sharing and a Reed-Solomon checksum over GF(1024) of three words per share, which detects any error
+  affecting at most three words. It recommends against proposing corrections.</li>
+<li><strong>codex32, BIP-93</strong> (<a href="https://github.com/bitcoin/bips/blob/master/bip-0093.mediawiki">source</a>) defines a new format based on
+  bech32 characters with a BCH checksum that detects any error changing at most 8 characters and corrects up to 4
+  substitutions, 8 erasures or 13 consecutive erasures. It can be computed and checked by hand. It recommends
+  proposing corrections with user confirmation.</li>
+<li><strong>bech32, BIP-173 and BIP-350</strong> (<a href="https://github.com/bitcoin/bips/blob/master/bip-0173.mediawiki">source</a>) informed the
+  restricted alphabet and the caution about automatic correction.</li>
+<li><strong>Electrum seeds</strong> (<a href="https://electrum.readthedocs.io/en/latest/seedphrase.html">source</a>) are not BIP39 mnemonics; their
+  integrity check is a version prefix of an HMAC-SHA512 of the phrase (8 or 12 bits), without correction.</li>
+<li><strong>aezeed</strong> (<a href="https://github.com/lightningnetwork/lnd/tree/master/aezeed">source</a>) encodes an enciphered seed as 24 words of
+  the BIP39 English list, with a version byte, an authentication tag and a CRC-32C checksum. It detects errors and
+  does not correct them.</li>
+<li><strong>SeedQR</strong> (<a href="https://github.com/SeedSigner/seedsigner/blob/dev/docs/seed_qr/README.md">source</a>) encodes BIP39 word indices in
+  a QR code, which carries its own Reed-Solomon error correction. It protects the machine-readable copy, not the
+  words written by the user.</li>
+</ul>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>BIP39 checksum</th>
+<th>Fingerprint</th>
+<th>WCC</th>
+<th>SLIP-39</th>
+<th>codex32</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Works with existing BIP39 backups</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>no</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Redundancy (bits)</td>
+<td>4 to 8</td>
+<td>32</td>
+<td>24</td>
+<td>30 per share</td>
+<td>65</td>
+</tr>
+<tr>
+<td>Errors detected with certainty</td>
+<td>none</td>
+<td>none</td>
+<td>2 symbols</td>
+<td>3 words</td>
+<td>8 characters</td>
+</tr>
+<tr>
+<td>Random error missed</td>
+<td>2^-4 to 2^-8</td>
+<td>2^-32</td>
+<td>2^-24</td>
+<td>&lt; 10^-9</td>
+<td>&lt; 3·10^-20</td>
+</tr>
+<tr>
+<td>Correction</td>
+<td>none</td>
+<td>search</td>
+<td>1 word, or 2 erasures</td>
+<td>location only (by policy)</td>
+<td>4 errors or 8 erasures</td>
+</tr>
+<tr>
+<td>Checkable by hand</td>
+<td>no</td>
+<td>no</td>
+<td>no</td>
+<td>no</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Depends on the passphrase</td>
+<td>no</td>
+<td>yes</td>
+<td>no</td>
+<td>no</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>Secret</td>
+<td>yes</td>
+<td>no</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Security considerations</h2>
+<ul>
+<li><strong>The code is secret.</strong> It is a linear function of the word indices and reveals 24 bits about the mnemonic, so it
+  is as sensitive as the mnemonic itself. A random mnemonic agrees with a given code with
+  probability 2^-24.</li>
+<li><strong>Code without words.</strong> An attacker who has the code and the fingerprint and no word faces
+  2^(11n − n/3 − 24) mnemonics (2^104 for 12 words), each to be tested with a PBKDF2-hardened derivation.</li>
+<li><strong>Partial exposure.</strong> An attacker who has all words but <code>k</code>, and the code, faces 2^(11k − n/3 − 24) candidates
+  instead of 2^(11k − n/3) hardened derivations with the fingerprint alone. Up to <code>k = 2</code> the missing words follow
+  directly from the code; with the fingerprint alone they take about 2^18 derivations for 12 words. For <code>k = 4</code> and
+  12 words, the work drops from about 2^40 derivations to 2^16. A "2 of 3" set of plates, each with 8 of 12 words, is
+  broken from a single plate if the code is recorded on it. Any 24-bit check has the same effect; only the computing
+  cost differs. Users who split their words across locations should not record the code on any partial piece; the
+  option to decline the code allows this. In schemes where each part is itself a complete BIP39 mnemonic, a code computed
+  on each part reveals nothing about the other parts.</li>
+<li><strong>Limits of correction.</strong> With two erasures, no check symbol remains: only condition 3 and the BIP39 checksum
+  protect the result. If a third, unmarked word is also wrong, a wrong mnemonic is proposed with probability
+  2^-(2 + n/3) (1 in 64 for 12 words, 1 in 1024 for 24 words). With one erased word and one erased letter group, the
+  probability is 2^-(1 + n/3) (1 in 32 for 12 words, 1 in 512 for 24 words). With one erasure, one check symbol
+  remains: one further wrong word is always detected, and two or more further wrong words lead to a wrong proposal
+  with probability about 2^-(13 + n/3). The missing-word procedure finds a wrong mnemonic in addition to the right one,
+  and therefore fails, with probability below <code>(n − 1)(n − 2) / n · 2^-(13 + n/3)</code> (about 1 in 14,000 for 12 words
+  and 1 in 100,000 for 24 words); insertions next to the true position are always rejected.
+  These rates are why proposals require confirmation and, when the backup cannot confirm them, a check against the
+  fingerprint or a known address.</li>
+<li><strong>Automated recognition.</strong> When the words and the code are produced by the same automated recognizer (for example
+  from one image or one recording), errors on both can be correlated, and their agreement is weaker evidence than
+  agreement between a recognized mnemonic and a code entered by the user. A recognizer that compares <code>K</code> candidate
+  mnemonics with one code accepts a wrong candidate with probability up to about <code>K · 2^-24</code>, and candidates obtained
+  by reconstructing <code>f</code> erased positions agree with the code by construction and keep only <code>24 − 12f</code> bits of check,
+  plus one bit per reconstructed word (condition 3) and the BIP39 checksum.
+  The confirmation rules of <em>Use of correction</em> apply.</li>
+<li><strong>Confusion with a passphrase.</strong> A code entered as a passphrase gives a valid, empty wallet; a user who sees it may
+  believe the funds lost, or send funds to it. The label and the warning of <em>Recording and handling the code</em> address
+  this. Conversely, a real passphrase of six capital letters could be taken for a code; the
+  label distinguishes them.</li>
+<li><strong>No covert channel.</strong> The code is a deterministic function of the words. A device cannot hide data in it without
+  being detected by another wallet that recomputes it.</li>
+<li><strong>Versions.</strong> The version tag is not written on the backup. A decoder that tries <code>k</code> format versions multiplies the
+  probability of random agreement by <code>k</code>.</li>
+</ul>
+<h2>Backward compatibility</h2>
+<p>The code is optional data recorded in addition to an unchanged BIP39 mnemonic. Wallets that do not implement this
+specification ignore it, and the restoration of the mnemonic is unchanged. A code that does not agree with a mnemonic
+never prevents a wallet that ignores the code from restoring it.</p>
+<h2>Reference implementation</h2>
+<ul>
+<li><a href="seed.js"><code>seed.js</code></a>, served by this site: BIP39 mnemonic, fingerprint and code in the browser (encoding).</li>
+<li><a href="check-code-vectors.json"><code>check-code-vectors.json</code></a>: all test vectors of this specification (<code>vectors.json</code>).</li>
+</ul>
+<h2>Test vectors</h2>
+<p><a href="check-code-vectors.json"><code>check-code-vectors.json</code></a> contains four sets; its field <code>conventions</code> documents the format. Indices, positions and letter groups
+are 0-based. Fingerprints are those of the mnemonic with the empty passphrase and only identify it.</p>
+<ul>
+<li><code>valid</code>: mnemonic, indices, parity symbols as integers, code, fingerprint (15 mnemonics of 12 to 24 words, one in
+  Spanish);</li>
+<li><code>verify</code>: expected result of verification mode, including lower case, hyphens, a wrong letter, a letter outside the
+  alphabet, codes of five and seven letters, a word outside the list, words that fail the BIP39 checksum, and the code
+  of another length;</li>
+<li><code>correct</code>: expected result of correction mode, including errors and erasures in 12 and 24 words, failures (two
+  unmarked wrong words, swapped words, three erasures, conditions 3 and 4, invalid erased positions, a non-ASCII
+  space in the code), and two wrong proposals that show why a proposal is only a suggestion;</li>
+<li><code>missing_word</code>: completion of a mnemonic with one missing word.</li>
+</ul>
+<p>Encoding:</p>
+<pre><code>mnemonic                                                                    parity        code     fingerprint
+abandon abandon abandon abandon abandon abandon abandon abandon abandon     2053  984     RGN KXR  73c5da0a
+  abandon abandon about
+legal winner thank year wave sausage worth useful legal winner thank        1752 3414     PXR XNP  b8688df1
+  yellow
+letter advice cage absurd amount doctor acoustic avoid letter advice        3701 3257     YQN WUS  28645006
+  cage above
+zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong                            148  615     GSM JPQ  3f635a63
+abandon abandon abandon abandon abandon abandon abandon abandon abandon      2433 3648     SRH YMG  e08b8ac3
+  abandon abandon abandon abandon abandon abandon abandon abandon agent
+abandon abandon abandon abandon abandon abandon abandon abandon abandon       698 2496     JUT SWG  5436d724
+  abandon abandon abandon abandon abandon abandon abandon abandon abandon
+  abandon abandon abandon abandon abandon art
+ozone drill grab fiber curtain grace pudding thank cruise elder eight       2733 1412     TTX NRM  a07d432c
+  picnic
+car come can hard nice hand rain nose there fine core charge                3247 1629     WTZ PNX  637d6d16
+</code></pre>
+<p>Decoding (excerpt):</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Input words</th>
+<th>Code</th>
+<th>Erasures</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>abandon</code> ×7, <code>ability</code>, <code>abandon</code> ×3, <code>about</code></td>
+<td><code>RGN KXR</code></td>
+<td>–</td>
+<td>verification: disagree; correction: word 7 → <code>abandon</code></td>
+</tr>
+<tr>
+<td><code>abandon</code> ×11, <code>about</code></td>
+<td><code>RGN KXG</code></td>
+<td>–</td>
+<td>verification: disagree; correction: group 1 → <code>KXR</code>, words not confirmed</td>
+</tr>
+<tr>
+<td><code>abandon</code> ×11, <code>about</code></td>
+<td><code>RGV KXR</code></td>
+<td>–</td>
+<td>verification: code unreadable; correction: group 0 reconstructed</td>
+</tr>
+<tr>
+<td><code>abandon abandon ? abandon abandon abandon abandon abandon abandon ? abandon about</code></td>
+<td><code>RGN KXR</code></td>
+<td>2, 9</td>
+<td>correction: both words reconstructed as <code>abandon</code></td>
+</tr>
+<tr>
+<td><code>core come can hard nice hand rain nose there fine core charge</code></td>
+<td><code>WTZ PNX</code></td>
+<td>–</td>
+<td>correction: word 0 → <code>car</code></td>
+</tr>
+<tr>
+<td><code>come car can hard nice hand rain nose there fine core charge</code></td>
+<td><code>WTZ PNX</code></td>
+<td>–</td>
+<td>correction fails (swapped words)</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Open questions</h2>
+<ul>
+<li><strong>A third parity symbol.</strong> Three symbols (nine letters) give minimum distance 4: one error corrected while two are
+  still detected, or three erasures, at the cost of three more letters and 12 more bits revealed. A nested extension,
+  in which the first six letters stay unchanged and three optional letters add a third parity symbol, is possible.
+  This draft defines six letters only.</li>
+<li><strong>Distinguishable versions.</strong> Should a future format version be distinguishable on the backup (for example by its
+  length), so that decoders never need to try several versions?</li>
+<li><strong>Separator.</strong> The canonical form uses a space. A hyphen (<code>RGN-KXR</code>) would make the whole code a single token that
+  is never a BIP39 word; decoders already accept both.</li>
+<li><strong>Codes of five or seven letters.</strong> A code with one letter missing or added is unreadable. A decoder could try each
+  position as an erasure, at the cost of a weaker check.</li>
+<li><strong>Standard label.</strong> Should the label shown with the code be fixed by this specification?</li>
+</ul>
+<h2>Appendix: decoding</h2>
+<p>No table is needed. Multiplication in GF(4096) is a carry-less 12 × 12 multiplication reduced by the field
+polynomial; the inverse of <code>a</code> is <code>a^4094</code>.</p>
+<p><strong>Encoding.</strong> Divide by <code>g(x)</code> with a two-symbol register: start with <code>r0 = r1 = 0</code>; for each symbol <code>s</code> of <code>m</code>, let
+<code>q = s + r0</code>, then set <code>r0 = r1 + 6·q</code> and <code>r1 = 8·q</code>. At the end, <code>p[0] = r0</code> and <code>p[1] = r1</code>.</p>
+<p><strong>Syndromes.</strong> <code>S1</code> and <code>S2</code> are two Horner evaluations of the received word, at <code>α</code> and <code>α^2</code>, with the erased
+symbols set to 0.</p>
+<p><strong>No erasure</strong> (<code>f = 0</code>). If <code>S1 = S2 = 0</code>, the received word is a codeword. If exactly one syndrome is zero, fail.
+Otherwise the error has locator <code>X = S2 / S1</code> and value <code>e = S1^2 / S2</code>. Find the position <code>i</code> with <code>X_i = X</code> among the
+word and parity positions; fail if there is none (the locator is one of the two known symbols or lies outside the
+codeword). Add <code>e</code> to the symbol at position <code>i</code>.</p>
+<p><strong>One erasure</strong> (<code>f = 1</code>, locator <code>X1</code>). The value is <code>e1 = S1 / X1</code>. Fail unless <code>S2 = e1 · X1^2</code>.</p>
+<p><strong>Two erasures</strong> (<code>f = 2</code>, locators <code>X1</code>, <code>X2</code>). Solve <code>e1·X1 + e2·X2 = S1</code>, <code>e1·X1^2 + e2·X2^2 = S2</code>:</p>
+<pre><code>e1 = (S1·X2^2 + S2·X2) / (X1·X2·(X1 + X2))
+e2 = (S1·X1^2 + S2·X1) / (X1·X2·(X1 + X2))
+</code></pre>
+<p>In every case, add the values to the erased positions, then check conditions 3 and 4 of <em>Correction mode</em>.</p>
+</main>
+<footer id="foot"></footer>
+<script type="module" src="common.js"></script>
+</body>
+</html>

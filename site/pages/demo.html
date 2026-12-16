@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="emu/coi.js"></script>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Demo — Haller</title>
+<meta name="description" content="Use Haller on SeedSigner in your browser, on an emulated Raspberry Pi Zero or ESP32-P4 board, and scan a handwritten test seed.">
+</head>
+<body data-page="try" data-api="collect/">
+<header id="top"></header>
+<main class="wrap">
+  <h1>Demo</h1>
+  <p class="lead">Use Haller on a SeedSigner, right in your browser. Choose a test page, then scan it.</p>
+  <div class="devices" role="tablist">
+    <button type="button" data-device="pi" role="tab">Raspberry Pi Zero</button>
+    <button type="button" data-device="esp32" role="tab">ESP32-P4 board</button>
+  </div>
+  <div class="try" id="try">
+    <div><iframe id="emu" title="SeedSigner emulator" allow="cross-origin-isolated"></iframe>
+      <p class="muted small" id="emu-note"></p></div>
+    <div class="side">
+      <div class="card">
+        <h3>Page to scan</h3>
+        <div class="photo-now" id="photo-now"><span class="muted small">No page chosen: the camera sees a blank page.</span></div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn primary small" id="pick" type="button">Choose a test page</button>
+          <label class="btn small" for="file">Open a photo</label><input id="file" type="file" accept="image/*" hidden>
+          <button class="btn small" id="cam" type="button">Use your camera</button>
+        </div>
+        <p class="muted small" style="margin-top:10px;margin-bottom:0">Photos you open or take stay in this browser unless you choose to share them.</p>
+      </div>
+      <div class="card" id="shared" hidden></div>
+      <div class="card" id="result-card" hidden><h3>Result</h3><div id="result"></div></div>
+      <div class="card" id="expected-card" hidden><h3>What Haller should read</h3><div id="expected"></div></div>
+      <details class="help card" id="help-pi"><summary>How to scan a seed on the Pi Zero</summary><ol>
+        <li>On a real device, first turn on <b>Settings → Advanced → Handwritten seeds</b>. In this demo, it is already on.</li>
+        <li>Wait for the main menu (the first start takes a few seconds).</li>
+        <li>Move right to <b>Seeds</b> with ▶ and press ●.</li>
+        <li>Choose <b>Scan written seed</b>.</li>
+        <li>The camera preview shows the page: press ● to scan it.</li>
+        <li>Check the result, then confirm each word, doubtful ones first. If the fingerprint and the Word Check Code both match, you can load the seed in one click; the review is still recommended (<a href="how.html#confirm">details</a>).</li>
+        <li>Keys: arrows and ● on screen, or your keyboard (arrows, Enter, and 1–3 for the three side buttons).</li></ol></details>
+      <details class="help card" id="help-esp32"><summary>How to scan a seed on the ESP32-P4</summary><ol>
+        <li>On a real device, first turn on <b>Settings → Advanced → Handwritten seeds</b>. In this demo, it is already on.</li>
+        <li>Wait for the home screen. It is a touch screen: click or tap it.</li>
+        <li>Tap <b>Seeds</b>, then <b>Load a seed</b>, then <b>Scan written seed</b>.</li>
+        <li>The preview shows the page: tap the shutter button to scan it.</li>
+        <li>Check the result, then confirm each word, doubtful ones first. If the fingerprint and the Word Check Code both match, you can load the seed in one tap; the review is still recommended (<a href="how.html#confirm">details</a>).</li></ol></details>
+    </div>
+  </div>
+</main>
+<dialog id="dlg-pick"><div class="dhead"><h3>Choose a test page</h3><span class="muted small" id="pcount"></span>
+  <button class="btn small dclose" id="pclose" type="button" aria-label="Close">✕</button></div>
+  <div class="dbody"><div class="fbar" style="top:0"><button class="btn small" id="pfopen" type="button">Filters</button></div>
+  <div class="lib"><aside class="filters card" id="pfilters" aria-label="Filters">
+    <div class="fsheet-head"><b style="flex:1">Filters</b><button class="btn small" id="pfclose" type="button">Close</button></div>
+    <div class="fbody" id="pfbody"></div>
+    <div class="fsheet-foot"><button class="btn" id="pfreset" type="button">Clear</button><button class="btn primary" id="pfshow" type="button">Show pages</button></div></aside>
+  <section><div class="thumbs" id="pthumbs"></div><button class="btn more" id="pmore" type="button" hidden>Show more</button></section></div></div></dialog>
+<dialog id="dlg-cam"><div class="dhead"><h3>Use your camera</h3><button class="btn small dclose" id="cclose" type="button" aria-label="Close">✕</button></div>
+  <div class="dbody"><video id="video" playsinline muted style="width:100%;border-radius:8px;background:#000"></video>
+  <p class="row" style="margin-top:10px"><button class="btn primary" id="snap" type="button">Capture</button><span class="muted small">Hold the page flat, well lit, filling most of the frame.</span></p></div></dialog>
+<dialog id="dlg-share" aria-labelledby="h-share"><div class="dhead"><h3 id="h-share">Before Haller reads your photo</h3></div>
+  <div class="dbody">
+    <p class="sb-warn" role="note"><b>Share only a test seed.</b> Never a seed that holds funds.</p>
+    <div class="choices" role="radiogroup" aria-labelledby="h-share">
+      <label class="choice share-rec"><input type="radio" name="share" value="share">
+        <span><b>Share this photo <span class="tag ok">recommended</span></b>
+        <span class="small">It helps improve Haller. It stays private until we confirm which words are written. It may then join the <a href="library.html">library</a>.</span></span></label>
+      <label class="choice"><input type="radio" name="share" value="keep">
+        <span><b>Don't share</b>
+        <span class="small">The photo stays in this browser: it is not sent.</span></span></label>
+    </div>
+    <div id="share-consent" hidden style="margin-top:12px"></div>
+    <p class="row" style="margin-top:14px"><button class="btn primary" id="share-go" type="button" disabled>Continue</button><button class="btn" id="share-cancel" type="button">Cancel</button></p>
+    <p class="small" id="share-msg" aria-live="polite"></p>
+  </div></dialog>
+<footer id="foot"></footer>
+<script type="module" src="common.js"></script>
+<script type="module" src="try.js"></script>
+</body>
+</html>

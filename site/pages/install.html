@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="emu/coi.js"></script>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Install Haller</title>
+<meta name="description" content="Haller's first published implementation, in SeedSigner on a Raspberry Pi Zero: how to install it, and what is not published yet.">
+</head>
+<body data-page="install">
+<header id="top"></header>
+<main class="wrap">
+  <section class="text">
+    <h1>Install Haller</h1>
+    <p class="lead">Haller is meant to be built into signing devices. Its first published implementation is a proof of concept in a fork of SeedSigner, on a Raspberry Pi Zero. There is no ready-made image yet. To install it, you set up a Pi Zero by hand.</p>
+    <p class="note"><b>Test seeds only.</b> This is new, unaudited software. Never load a real seed on a device that runs it.</p>
+  </section>
+
+  <section class="text" id="status">
+    <h2>What is published</h2>
+    <ul>
+      <li><b>SeedSigner fork</b>: <a href="https://github.com/haller-project/seedsigner-haller">haller-project/seedsigner-haller</a>, branch <code>handwritten-seed</code>. It uses the first published version of Haller (release <b>haller-1</b>). The demo runs a newer version, not yet published.</li>
+      <li><b>Engine, training code and data recipes</b>: <a href="https://github.com/haller-project/haller">haller-project/haller</a>, release <a href="https://github.com/haller-project/haller/releases/tag/haller-1">haller-1</a>.</li>
+      <li><b>Documentation</b>: <a href="https://github.com/haller-project/seedsigner-haller/blob/handwritten-seed/docs/handwritten_seeds.md">docs/handwritten_seeds.md</a> in the fork: status, accuracy, timings, limits.</li>
+    </ul>
+    <h3>Not published yet</h3>
+    <ul>
+      <li>A SeedSigner OS image with Haller.</li>
+      <li>The integration in the SeedSigner app for the ESP32-P4 board (Keith Mukai's port), which runs in the <a href="demo.html">demo</a>.</li>
+      <li>The newer version used in the demo: more reliable reading, one-click loading when everything matches (review still recommended, <a href="how.html#confirm">details</a>), and the Word Check Code on the device.</li>
+    </ul>
+  </section>
+
+  <section class="text" id="other">
+    <h2>Other devices</h2>
+    <p>To build Haller into another signing device or hardware wallet, start from the engine, its training code and data recipes in <a href="https://github.com/haller-project/haller">haller-project/haller</a>. The steps below install the SeedSigner implementation.</p>
+  </section>
+
+  <section class="text" id="hardware">
+    <h2>1. Hardware</h2>
+    <p>The usual SeedSigner parts: a Raspberry Pi Zero (1.3 recommended), a Pi Zero camera, the Waveshare 1.3" 240×240 LCD hat and a microSD card. See the <a href="https://github.com/haller-project/seedsigner-haller#readme">SeedSigner README</a>.</p>
+  </section>
+
+  <section class="text" id="os">
+    <h2>2. Set up Raspberry Pi OS</h2>
+    <p>Follow the <a href="https://github.com/haller-project/seedsigner-haller/blob/handwritten-seed/docs/raspberry_pi_os_build_instructions.md">Raspberry Pi OS build instructions</a> of the fork, with one change at the step “Download the SeedSigner code”:</p>
+<pre><code>git clone -b handwritten-seed https://github.com/haller-project/seedsigner-haller seedsigner
+cd seedsigner</code></pre>
+    <details class="more"><summary>How long it takes</summary>
+      <p>These instructions compile Python and install packages on the Pi Zero itself. They state about 80 minutes for Python and over an hour for the pip dependencies.</p>
+    </details>
+  </section>
+
+  <section class="text" id="library">
+    <h2>3. Build the C library on the Pi</h2>
+    <p>The engine runs in a small C library. Build it on the Pi, and install numpy:</p>
+<pre><code>make -C src/seedsigner/helpers/handwriting/native CFLAGS_ARCH="-mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard"
+pip install -r requirements-raspi.txt</code></pre>
+    <p>If you skip this step, SeedSigner shows an error with the build command.</p>
+  </section>
+
+  <section class="text" id="enable">
+    <h2>4. Turn it on</h2>
+    <ol>
+      <li>Start SeedSigner as described in the instructions.</li>
+      <li>Turn on <b>Settings → Advanced → Handwritten seeds</b>.</li>
+      <li>In the seed menu, choose <b>Scan written seed</b>, next to Scan a SeedQR.</li>
+    </ol>
+    <p>Always compare the words on screen with your paper before you use the seed. <a href="how.html">How it works →</a></p>
+  </section>
+
+  <section class="text" id="nopi">
+    <h2>Without a Pi</h2>
+    <ul>
+      <li><a href="demo.html">Try it in your browser</a>: the Pi Zero and ESP32-P4 emulators, on a page of the library or on your own photo.</li>
+      <li>On a computer, the fork's documentation shows how to read a photo with the engine in Python (“Trying it on a development machine”).</li>
+    </ul>
+  </section>
+</main>
+<footer id="foot"></footer>
+<script type="module" src="common.js"></script>
+</body>
+</html>

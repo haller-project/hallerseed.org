@@ -1,0 +1,99 @@
+// Filter panel and thumbnail grid of the library, shared by library.html and the page picker of demo.html.
+import { esc } from "./common.js";
+import { FILTERS, loadLibrary, matches, valueOf, deviceOf, thumbUrl, shortCaption, statusTag, label } from "./lib.js";
+
+const STEP = 60;
+
+// opts: {filtersEl, thumbsEl, countEl, moreEl, sel, onChange(sel), onPick(page), device}
+export async function picker(opts) {
+  const lib = await loadLibrary();
+  // mixed order, stable from one visit to the next (hash of the id), so that the first pages show the variety
+  const h = (id) => { let x = 2166136261; for (const c of id) x = Math.imul(x ^ c.charCodeAt(0), 16777619); return x >>> 0; };
+  // real photos sent by visitors first, then the generated pages; each group in the mixed order
+  const real = (p) => (p.source === "contributed" ? 0 : 1);
+  const pages = [...(lib.pages || [])].sort((a, b) => real(a) - real(b) || h(a.id) - h(b.id));
+  const sel = opts.sel;
+  let shown = STEP;
+
+  // filters with a single value over the whole library are not shown (e.g. Source while no photo is contributed)
+  const present = {};
+  for (const [k] of FILTERS) present[k] = new Set(pages.map((p) => valueOf(p, k, "pi")));
+
+  // the reference device of the result filters: the emulated device on the Try page, until the visitor chooses
+  if (!sel.dev) sel.dev = new Set();
+  if (!sel.dev.size && opts.device) sel.dev.add(opts.device);
+
+  function counts(key) {
+    // number of pages per value of key, given the other filters
+    const others = { ...sel, [key]: new Set() };
+    const device = deviceOf(sel);
+    const c = {};
+    for (const p of pages) if (matches(p, others)) { const v = valueOf(p, key, device); c[v] = (c[v] || 0) + 1; }
+    return c;
+  }
+
+  function drawFilters() {
+    const device = deviceOf(sel);
+    opts.filtersEl.innerHTML = FILTERS.map(([k, t, vals]) => {
+      if (k === "dev") {
+        // one choice, always shown; it opens the section of the filters on the expected result (line above)
+        return `<fieldset class="fsep"><legend>${esc(t)}</legend><div class="chips">` +
+          vals.map(([v, l]) => `<button type="button" data-k="dev" data-v="${v}" class="${v === device ? "on" : ""}" aria-pressed="${v === device}">${esc(l)}</button>`).join("") +
+          `</div></fieldset>`;
+      }
+      if (k === "source") {
+        // always shown: the real photos, even while none is published
+        const n = pages.filter((p) => p.source === "contributed" && matches(p, { ...sel, source: new Set() })).length;
+        const on = sel.source.has("contributed");
+        return `<fieldset><legend>${esc(t)}</legend><div class="chips"><button type="button" data-k="source" data-v="contributed" class="${on ? "on" : ""}" aria-pressed="${on}">Real photos only <span class="muted">${n}</span></button></div></fieldset>`;
+      }
+      if (present[k].size < 2 && !sel[k].size) return "";
+      const c = counts(k);
+      return `<fieldset><legend>${esc(t)}</legend><div class="chips">` +
+        vals.filter(([v]) => c[v] || sel[k].has(v)).map(([v, l]) =>
+          `<button type="button" data-k="${k}" data-v="${v}" class="${sel[k].has(v) ? "on" : ""}" aria-pressed="${sel[k].has(v)}">${esc(l)} <span class="muted">${c[v] || 0}</span></button>`).join("") +
+        `</div></fieldset>`;
+    }).join("");
+  }
+
+  function drawThumbs() {
+    const hits = pages.filter((p) => matches(p, sel));
+    opts.countEl.textContent = `${hits.length} of ${pages.length} page${pages.length === 1 ? "" : "s"}`;
+    opts.thumbsEl.innerHTML = hits.slice(0, shown).map((p) =>
+      `<button type="button" class="thumb" data-id="${esc(p.id)}" title="${esc(p.title)}">` +
+      `<img loading="lazy" decoding="async" src="${esc(thumbUrl(p))}" alt="" width="180" height="240">` +
+      `<div class="cap">${p.source === "contributed" ? `<span class="tag ok">Real photo</span><br>` : ""}${esc(shortCaption(p))}<br>${p.error !== "none" ? `<span class="tag err">${esc(label("error", p.error))}</span> ` : ""}${statusTag(p.expected && p.expected[deviceOf(sel)])}</div></button>`).join("");
+    if (!hits.length && sel.source.has("contributed"))
+      opts.thumbsEl.innerHTML = `<p class="empty">No real photos yet. Be the first: <a href="contribute.html">Try it with your own handwriting →</a></p>`;
+    if (opts.moreEl) opts.moreEl.hidden = hits.length <= shown;
+    return hits.length;
+  }
+
+  function redraw() { drawFilters(); const n = drawThumbs(); if (opts.onChange) opts.onChange(sel, n, active()); }
+  // number of filters chosen by the visitor (the reference device is a choice of view, not a filter)
+  const active = () => Object.entries(sel).reduce((n, [k, s]) => n + (k === "dev" ? 0 : s.size), 0);
+
+  opts.filtersEl.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-k]");
+    if (!b) return;
+    const set = sel[b.dataset.k];
+    if (opts.track) opts.track("library_filter", { filter: b.dataset.k, value: String(b.dataset.v).slice(0, 40) });
+    if (b.dataset.k === "dev") sel.dev = new Set([b.dataset.v]);
+    else set.has(b.dataset.v) ? set.delete(b.dataset.v) : set.add(b.dataset.v);
+    shown = STEP;
+    redraw();
+  });
+  opts.thumbsEl.addEventListener("click", (e) => {
+    const b = e.target.closest(".thumb");
+    if (b) opts.onPick(pages.find((p) => p.id === b.dataset.id));
+  });
+  if (opts.moreEl) opts.moreEl.addEventListener("click", () => { shown += STEP; drawThumbs(); });
+
+  redraw();
+  return {
+    pages, redraw,
+    // the reference device is kept: it is a choice of view, not a criterion
+    reset() { for (const k in sel) if (k !== "dev") sel[k].clear(); shown = STEP; redraw(); },
+    setDevice(d) { opts.device = d; sel.dev = new Set([d]); shown = STEP; redraw(); },
+  };
+}

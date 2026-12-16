@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="emu/coi.js"></script>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Generate a test seed — Haller</title>
+<meta name="description" content="A random BIP39 test seed with its fingerprint and Word Check Code, made in your browser, to write by hand and read with Haller.">
+</head>
+<body data-page="generate">
+<header id="top"></header>
+<main class="wrap" style="max-width:860px">
+  <h1>Generate a test seed</h1>
+  <p class="lead">A random BIP39 seed, made in your browser, to write by hand and scan in the <a href="demo.html">demo</a>.</p>
+
+  <div class="row"><div class="devices" id="len" style="margin:0"><button type="button" data-len="12" class="on">12 words</button><button type="button" data-len="24">24 words</button></div>
+    <button class="btn primary" id="gen" type="button">New seed</button></div>
+
+  <div class="card" style="margin-top:14px">
+    <div id="hcard"><span class="muted small">Generating…</span></div>
+  </div>
+
+  <h2>How to write it</h2>
+  <div class="grid3">
+    <div class="card"><h3>Words</h3><p class="small muted">In capitals if you can; lowercase is fine. Numbers help. Any layout: a list, columns, rows, or the printable card.</p></div>
+    <div class="card"><h3>Fingerprint</h3><p class="small muted">Recommended, not required. Eight characters, anywhere on the page. When the fingerprint written on the page matches the words read, Haller shows <b>Verified</b>.</p></div>
+    <div class="card"><h3>Word Check Code <span class="tag">experimental</span></h3><p class="small muted">Recommended, not required. Six letters, anywhere on the page. It detects an error on one or two words and can show which one. It is as secret as the words.</p></div>
+  </div>
+
+  <h2 id="card">Printable Haller card</h2>
+  <p>Optional: a card with lines for the words, the fingerprint and the Word Check Code. Plain paper works just as well. Print at 100% scale (no “fit to page”).</p>
+  <div class="row">
+    <a class="btn small" href="card/haller-card-12-A4.pdf" download>12 words · A4</a>
+    <a class="btn small" href="card/haller-card-12-Letter.pdf" download>12 words · Letter</a>
+    <a class="btn small" href="card/haller-card-24-A4.pdf" download>24 words · A4</a>
+    <a class="btn small" href="card/haller-card-24-Letter.pdf" download>24 words · Letter</a>
+  </div>
+  <p class="muted small" style="margin-top:8px">Double-sided versions: <a href="card/haller-card-12-A4-double-sided.pdf" download>12 · A4</a>, <a href="card/haller-card-12-Letter-double-sided.pdf" download>12 · Letter</a>, <a href="card/haller-card-24-A4-double-sided.pdf" download>24 · A4</a>, <a href="card/haller-card-24-Letter-double-sided.pdf" download>24 · Letter</a>.</p>
+
+  <h2>Next</h2>
+  <p class="row"><a class="btn primary" href="demo.html">I wrote it: scan it in the demo</a><a class="btn" href="contribute.html">Contribute a photo</a></p>
+  <p class="muted small">In the demo, open a photo of your page or use your camera. If you share the photo, we check it before publication.</p>
+</main>
+<footer id="foot"></footer>
+<script type="module" src="common.js"></script>
+<script type="module" src="generate.js"></script>
+</body>
+</html>

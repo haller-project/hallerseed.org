@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="emu/coi.js"></script>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Contribute a photo — Haller</title>
+<meta name="description" content="Write a test seed by hand, take a photo, and add it to the Haller test seed library, or just try it in the demo.">
+</head>
+<body data-page="contribute" data-api="collect/">
+<header id="top"></header>
+<main class="wrap" style="max-width:820px">
+  <h1>Contribute a photo</h1>
+  <p class="lead">Copy a test seed by hand, take a photo, and see what Haller reads. Add it to the library to help improve Haller.</p>
+
+  <section aria-labelledby="h-choice">
+    <h2 id="h-choice" style="margin-top:1.2em">What should happen to your photo?</h2>
+    <div class="choices" role="radiogroup">
+      <label class="choice"><input type="radio" name="mode" value="library" checked>
+        <span><b>Add it to the library <span class="tag ok">recommended</span></b>
+        <span class="small">The photo is sent. We check it before publication. It then joins the <a href="library.html">library</a>, where anyone can use it. It helps measure and improve Haller. License: <a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="license">CC0 1.0</a> (public domain).</span></span></label>
+      <label class="choice"><input type="radio" name="mode" value="demo">
+        <span><b>Demo only, not shared</b>
+        <span class="small">Try Haller on your photo in the demo. The photo stays in this browser: it is not sent.</span></span></label>
+    </div>
+  </section>
+
+  <section class="card" id="s1" style="margin-top:28px">
+    <h3>1. Get a test seed</h3>
+    <p class="small muted" id="s1-help"></p>
+    <div class="row"><div class="devices" id="len" style="margin:0"><button type="button" data-len="12" class="on">12 words</button><button type="button" data-len="24">24 words</button></div>
+      <button class="btn" id="newseed" type="button">New seed</button></div>
+    <div id="seed" style="margin-top:16px"></div>
+  </section>
+
+  <section class="card" id="s2" style="margin-top:14px">
+    <h3>2. Write it by hand</h3>
+    <ul class="small" style="margin:0">
+      <li>In <b>capitals</b> if you can; lowercase is fine. Write as you would for a real backup.</li>
+      <li>Any layout: a list, columns, rows, or the <a href="generate.html#card">printable Haller card</a>. Numbers help.</li>
+      <li>The <b>fingerprint</b> and the <b>Word Check Code</b> are recommended, not required. Write them anywhere on the page. The fingerprint lets Haller show Verified. The code detects an error on one or two words.</li>
+      <li>Nothing else on the page or in the photo: no name, no face, no other document.</li>
+    </ul>
+  </section>
+
+  <section class="card" id="s3" style="margin-top:14px">
+    <h3>3. Take the photo</h3>
+    <div class="row"><label class="btn primary" for="photo">Take or choose a photo</label>
+      <input id="photo" type="file" accept="image/*" capture="environment" hidden>
+      <span class="muted small" id="photoname">No photo yet.</span></div>
+    <img id="preview" alt="Your photo" hidden style="margin-top:12px;max-height:320px;border-radius:8px;border:1px solid var(--line)">
+    <p class="small muted" style="margin-top:10px;margin-bottom:0">Flat page, good light, the whole page in the frame, the right way up.</p>
+  </section>
+
+  <section class="card" id="s4-library" style="margin-top:14px">
+    <h3>4. Send it to the library</h3>
+    <details class="small"><summary>Optional details about your page</summary>
+      <div class="kv" style="margin-top:8px;align-items:center">
+        <label for="writing">Writing</label><select id="writing"><option value="">—</option><option value="capitals">Capitals</option><option value="lowercase">Lowercase</option><option value="cursive">Cursive</option></select>
+        <label for="paper">Paper</label><select id="paper"><option value="">—</option><option value="blank">Plain</option><option value="ruled">Lined</option><option value="small_grid">Small squares</option><option value="large_grid">Large squares</option><option value="printed_card">Printed card</option><option value="other">Other</option></select>
+        <label for="pen">Writing tool</label><select id="pen"><option value="">—</option><option value="pen">Pen</option><option value="marker">Marker</option><option value="pencil">Pencil</option></select>
+      </div></details>
+    <div id="consent" class="small" style="margin-top:14px"></div>
+    <label class="small" style="display:flex;gap:10px;margin-top:10px"><input type="checkbox" id="c-test"><span><b>I understand that I must only share a test seed, never a seed that holds or will hold funds.</b></span></label>
+    <p class="row" style="margin-top:12px"><button class="btn primary" id="send" type="button" disabled>Send the photo</button></p>
+    <div id="msg"></div>
+    <p class="muted small" style="margin:12px 0 0">Every photo is checked before publication: the test seed, nothing personal. Metadata (location, camera, date) is removed on arrival. You get a personal link to delete your photo. See <a href="privacy.html">Privacy</a>.</p>
+  </section>
+
+  <section class="card" id="s4-demo" style="margin-top:14px" hidden>
+    <h3>4. Try it in the demo</h3>
+    <p class="small">Your photo opens in the demo. It is not uploaded.</p>
+    <p class="row"><button class="btn primary" id="trylocal" type="button" disabled>Open in the demo</button></p>
+    <div id="dmsg"></div>
+  </section>
+</main>
+<footer id="foot"></footer>
+<script type="module" src="common.js"></script>
+<script type="module" src="contribute.js"></script>
+</body>
+</html>

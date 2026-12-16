@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="emu/coi.js"></script>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Haller — a reader of handwritten seeds for signing devices</title>
+<meta name="description" content="Haller is an open-source reader of handwritten BIP39 seeds for signing devices and hardware wallets with a camera. Point the camera of your signing device at your paper backup; Haller reads the words and checks them, offline. The camera image is never saved. First used in SeedSigner, on a Raspberry Pi Zero and on an ESP32-P4 board.">
+</head>
+<body data-page="home">
+<header id="top"></header>
+<main class="wrap">
+  <section class="text">
+    <h1>Load your handwritten seed into your air-gapped device.</h1>
+    <p class="lead">Point your signing device at your 12 or 24 words. Haller reads them for you, so you no longer type them one by one. You still read them back on the screen before the seed is loaded.</p>
+    <p class="row"><a class="btn primary" href="how.html">How it works</a><a class="btn" href="demo.html">Try it in your browser</a></p>
+  </section>
+
+  <figure class="figure" style="margin-top:2.4em"><div data-diagram="pipeline"></div></figure>
+
+  <h2>For any signing device with a camera</h2>
+  <p class="text">Haller is not a wallet. It is a reader that any signing device with a camera can include. Haller was built first for SeedSigner, in two versions: Raspberry Pi Zero (proof of concept, <a href="install.html">installable</a>) and the ESP32-P4 port (proof of concept, <a href="https://github.com/haller-project/seedsigner-haller/tree/handwritten-seed/tools/esp32p4">build instructions</a>). You can try both in your browser.</p>
+  <p class="small"><a href="projects.html">Used in Goldfish, Doomsigner and Faraday →</a></p>
+  <div class="grid2 devices-demo">
+    <a class="card device" href="demo.html?device=pi">
+      <img src="img/devices/pi.webp" srcset="img/devices/pi-mobile.webp 520w, img/devices/pi.webp 960w" sizes="(max-width: 640px) 92vw, 460px" width="960" height="595" alt="SeedSigner on a Raspberry Pi Zero, in an orange Rugged Pill enclosure, showing the home screen" loading="lazy">
+      <h3>SeedSigner on a Raspberry Pi Zero</h3><span class="go">Try the demo →</span>
+    </a>
+    <a class="card device" href="demo.html?device=esp32">
+      <img src="img/devices/esp32.webp" srcset="img/devices/esp32-mobile.webp 520w, img/devices/esp32.webp 960w" sizes="(max-width: 640px) 92vw, 460px" width="960" height="746" alt="SeedSigner on an ESP32-P4 board, in an orange presentation enclosure, showing the home screen" loading="lazy">
+      <h3>SeedSigner on an ESP32-P4 board</h3><span class="go">Try the demo →</span>
+    </a>
+  </div>
+  <p class="muted small">3D renders. Pi Zero enclosure: <a href="https://github.com/SeedSigner/seedsigner/tree/main/enclosures/rugged_pill">Rugged Pill</a>, SeedSigner project, MIT. ESP32-P4 enclosure: drawn for this site, not a product.</p>
+
+  <h2>How well does Haller read handwriting?</h2>
+  <div class="grid3 writing">
+    <a class="card soft" href="library.html?page=r8705062801"><img src="img/writing/capitals.jpg" alt="Capitals handwriting: first words of a real photo" width="360" height="210" loading="lazy"><h3><span>Capitals <span class="tag ok">Recommended</span></span> <svg class="stars" viewBox="0 0 76 24" role="img" aria-label="3 out of 3"><defs><clipPath id="half-c"><rect x="0" y="0" width="12" height="24"/></clipPath></defs><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="#b8430b" stroke="#b8430b" stroke-width="1.5" stroke-linejoin="round" transform="translate(0 0)"/><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="#b8430b" stroke="#b8430b" stroke-width="1.5" stroke-linejoin="round" transform="translate(26 0)"/><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="#b8430b" stroke="#b8430b" stroke-width="1.5" stroke-linejoin="round" transform="translate(52 0)"/></svg></h3><p class="small">The easiest to read, for Haller and for you.</p><span class="go small">See this page in the library →</span></a>
+    <a class="card soft" href="library.html?page=c5182c34cee"><img src="img/writing/lowercase.jpg" alt="Lowercase handwriting: first words of a real photo" width="360" height="210" loading="lazy"><h3>Lowercase <svg class="stars" viewBox="0 0 76 24" role="img" aria-label="2.5 out of 3"><defs><clipPath id="half-l"><rect x="0" y="0" width="12" height="24"/></clipPath></defs><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="#b8430b" stroke="#b8430b" stroke-width="1.5" stroke-linejoin="round" transform="translate(0 0)"/><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="#b8430b" stroke="#b8430b" stroke-width="1.5" stroke-linejoin="round" transform="translate(26 0)"/><g transform="translate(52 0)"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="#b8430b" clip-path="url(#half-l)"/><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="none" stroke="#b8430b" stroke-width="1.5" stroke-linejoin="round"/></g></svg></h3><p class="small">Slightly harder to read for Haller.</p><span class="go small">See this page in the library →</span></a>
+    <a class="card soft" href="library.html?page=p0574"><img src="img/writing/cursive.jpg" alt="Cursive handwriting: first words of a test page" width="360" height="210" loading="lazy"><h3>Cursive <svg class="stars" viewBox="0 0 76 24" role="img" aria-label="2 out of 3"><defs><clipPath id="half-k"><rect x="0" y="0" width="12" height="24"/></clipPath></defs><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="#b8430b" stroke="#b8430b" stroke-width="1.5" stroke-linejoin="round" transform="translate(0 0)"/><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="#b8430b" stroke="#b8430b" stroke-width="1.5" stroke-linejoin="round" transform="translate(26 0)"/><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="none" stroke="#b8430b" stroke-width="1.5" stroke-linejoin="round" transform="translate(52 0)"/></svg></h3><p class="small">Hardest to read for Haller but still supported.</p><span class="go small">See this page in the library →</span></a>
+  </div>
+  <p class="row" style="margin-top:1.2em"><a class="btn" href="contribute.html">Try it with your own handwriting →</a></p>
+
+  <h2>Explore Haller</h2>
+  <div class="grid2">
+    <a class="card" href="how.html"><h3>How it works</h3><p class="small muted">What Haller reads, how it checks it, and what you still confirm.</p><span class="go">Read →</span></a>
+    <a class="card" href="word-check-code.html"><h3>The Word Check Code <span class="tag">experimental</span></h3><p class="small muted">A six-letter code written with your words. It makes reading them as reliable as scanning a SeedQR.</p><span class="go">Read →</span></a>
+    <a class="card" href="demo.html"><h3>Demo</h3><p class="small muted">Use Haller on a SeedSigner, right in your browser. Two versions: Raspberry Pi Zero and ESP32-P4 board.</p><span class="go">Try the demo →</span></a>
+    <a class="card" href="library.html"><h3>Test seed library</h3><p class="small muted">Hundreds of test pages that you can filter by writing, layout, mistake and expected result.</p><span class="go">Browse →</span></a>
+    <a class="card" href="contribute.html"><h3>Contribute</h3><p class="small muted">Write a test seed, take a photo, add it to the library. Real handwriting makes Haller better.</p><span class="go">Add a photo →</span></a>
+    <a class="card" href="generate.html"><h3>Test seed generator</h3><p class="small muted">A random test seed with its fingerprint and Word Check Code, made in your browser.</p><span class="go">Generate →</span></a>
+  </div>
+  <p class="muted small" style="margin-top:2em">Everything on this site uses test seeds. Never enter a real seed on a website.</p>
+</main>
+<footer id="foot"></footer>
+<script type="module" src="common.js"></script>
+<script type="module" src="diagram.js"></script>
+</body>
+</html>
