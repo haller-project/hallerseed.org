@@ -32,7 +32,8 @@ export async function picker(opts) {
     const others = { ...sel, [key]: new Set() };
     const device = deviceOf(sel);
     const c = {};
-    for (const p of pages) if (usable(p) && matches(p, others, key === "words")) { const v = valueOf(p, key, device); c[v] = (c[v] || 0) + 1; }
+    // Words and Spelling: the hidden last-word pages are counted, so that their values can be chosen
+    for (const p of pages) if (usable(p) && matches(p, others, key === "words" || (key === "abbreviated" && p.abbreviated))) { const v = valueOf(p, key, device); c[v] = (c[v] || 0) + 1; }
     return c;
   }
 
@@ -54,7 +55,9 @@ export async function picker(opts) {
       if (present[k].size < 2 && !sel[k].size) return "";
       const c = counts(k);
       const note = k === "words" && (c["11"] || c["23"])
-        ? `<p class="muted small" style="margin:6px 0 0">11 of 12 and 23 of 24: these pages have no last word. In the Pi Zero demo, SeedSigner calculates it: Tools → Calc 12th/24th word.</p>` : "";
+        ? `<p class="muted small" style="margin:6px 0 0">11 of 12 and 23 of 24: these pages have no last word. In the Pi Zero demo, SeedSigner calculates it: Tools → Calc 12th/24th word.</p>`
+        : k === "abbreviated" && c["true"]
+        ? `<p class="muted small" style="margin:6px 0 0">First 4 letters: each word is shortened to its first four letters, as on many metal backups (words of 3 or 4 letters stay whole). BIP39 words are unique by their first four letters, so Haller turns them back into full words. These pages carry only the first 11 or 23 words of a seed, for the Pi Zero demo's Tools → Calc 12th/24th word.</p>` : "";
       return `<fieldset><legend>${esc(t)}</legend><div class="chips">` +
         vals.filter(([v]) => c[v] || sel[k].has(v)).map(([v, l]) =>
           `<button type="button" data-k="${k}" data-v="${v}" class="${sel[k].has(v) ? "on" : ""}" aria-pressed="${sel[k].has(v)}">${esc(l)} <span class="muted">${c[v] || 0}</span></button>`).join("") +
@@ -65,7 +68,7 @@ export async function picker(opts) {
   function drawThumbs() {
     const hits = pages.filter((p) => usable(p) && matches(p, sel));
     // total: the pages that can be shown with the current word counts (last-word pages only when chosen)
-    const total = pages.filter((p) => usable(p) && matches(p, { words: sel.words })).length;
+    const total = pages.filter((p) => usable(p) && matches(p, { words: sel.words, abbreviated: sel.abbreviated })).length;
     opts.countEl.textContent = `${hits.length} of ${total} page${total === 1 ? "" : "s"}`;
     opts.thumbsEl.innerHTML = hits.slice(0, shown).map((p) =>
       `<button type="button" class="thumb" data-id="${esc(p.id)}" title="${esc(p.title)}">` +
