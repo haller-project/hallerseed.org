@@ -135,7 +135,7 @@ $("share-go").onclick = async () => {
       const del = new URL("delete.html#t=" + encodeURIComponent(body.delete_path.split("/").pop()), location.href).href;
       track("share_sent", { ok: true });
       $("shared").hidden = false;
-      $("shared").innerHTML = `<p class="small">Thank you: your photo was sent. It stays private until we check it. Keep this link to delete it. It is shown only once: <a href="${esc(del)}">${esc(del)}</a></p>`;
+      $("shared").innerHTML = `<p class="small">Thank you: your photo was sent. It stays private until I check it. Keep this link to delete it. It is shown only once: <a href="${esc(del)}">${esc(del)}</a></p>`;
     } catch (err) { track("share_sent", { ok: false }); $("share-msg").textContent = err.message; $("share-go").disabled = false; return; }
   }
   pending = null; $("dlg-share").close();
