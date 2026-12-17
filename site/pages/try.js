@@ -2,7 +2,7 @@
 // The photo in front of the camera comes from the library, a local file or the browser camera; a local file or a
 // camera photo leaves the tab only when the visitor chooses to share it (dialog below).
 import { esc, track } from "./common.js";
-import { loadLibrary, imgUrl, thumbUrl, expectedHtml, FILTERS, statusText } from "./lib.js";
+import { loadLibrary, imgUrl, thumbUrl, expectedHtml, FILTERS, statusText, isWordsOnly, lastWordPath } from "./lib.js";
 import { picker } from "./picker.js";
 
 const params = new URLSearchParams(location.search);
@@ -31,6 +31,7 @@ function setDevice(d, reload = true) {
   $("try").className = "try " + d;
   $("help-pi").hidden = d !== "pi";
   $("help-esp32").hidden = d !== "esp32";
+  $("help-lastword").hidden = d !== "pi";
   $("emu-note").textContent = "";
   const u = new URLSearchParams(location.search); u.set("device", d);
   history.replaceState(null, "", "?" + u);
@@ -39,6 +40,7 @@ function setDevice(d, reload = true) {
   // the emulator needs an isolated page: wait for the reload made by emu/coi.js on a first visit
   if (reload && crossOriginIsolated) frame.src = emulatorUrl();
   showExpected();
+  showCurrent();
   if (pk) pk.setDevice(d);
 }
 
@@ -52,7 +54,9 @@ function showCurrent() {
   if (!current) return;
   const what = current.kind === "library" ? esc(current.page.title) : current.kind === "file" ? "Your photo" : "Photo from your camera";
   $("photo-now").innerHTML = `<img src="${esc(current.thumb || current.url)}" alt="">` +
-    `<div><div>${what}</div>${current.page ? `<div class="muted small mono">${esc(current.page.id)} · <a href="library.html?page=${encodeURIComponent(current.page.id)}">details</a></div>` : ""}</div>`;
+    `<div><div>${what}</div>${current.page ? `<div class="muted small mono">${esc(current.page.id)} · <a href="library.html?page=${encodeURIComponent(current.page.id)}">details</a></div>` : ""}` +
+    (isWordsOnly(current.page) ? `<div class="small" style="margin-top:4px">${device === "pi" ? `Open <b>${esc(lastWordPath(current.page.words))}</b>, then press ●.` : "The last-word tool is only in the Pi Zero demo."}</div>` : "") + `</div>`;
+  if (isWordsOnly(current.page) && device === "pi") $("help-lastword").open = true;
 }
 
 function showExpected() {
@@ -169,6 +173,14 @@ addEventListener("message", (e) => {
     $("result-card").hidden = false;
     const ok = m.verified;
     const words = m.words ? ` · ${m.words} words` : "";
+    if (/^(11|14|17|20|23)$/.test(String(m.words))) {
+      // first words only (last-word tool): no checksum and no fingerprint, the confidence alone
+      const conf = /^(HIGH|MEDIUM|LOW)$/.test(st) ? st.toLowerCase() + " confidence" : esc(statusText(m.status)).toLowerCase();
+      $("result").innerHTML = `<p class="${st === "HIGH" ? "" : "res-bad"}" style="font-weight:700">${m.words} words read · ${conf}</p>` +
+        `<p class="small">Next: check each word on the device.</p>` +
+        (m.emulatedMs ? `<p class="muted small">Reading time on the device: ${(m.emulatedMs / 1000).toFixed(1)} s</p>` : "");
+      return;
+    }
     const times = m.emulatedMs ? `<p class="muted small">Reading time on the device: ${(m.emulatedMs / 1000).toFixed(1)} s</p>` : "";
     $("result").innerHTML = `<p class="${ok ? "res-ok" : "res-bad"}">${ok ? "Verified" : esc(statusText(m.status))}${words}${m.checksum === false ? " · BIP39 checksum failed" : ""}</p>` + times;
   } else if (m.type === "error") {

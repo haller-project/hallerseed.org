@@ -43,6 +43,14 @@
         <li>The camera preview shows the page: press ● to scan it.</li>
         <li>Check the result, then confirm each word, doubtful ones first. If the fingerprint and the Word Check Code both match, you can load the seed in one click; the review is still recommended (<a href="how.html#confirm">details</a>).</li>
         <li>Keys: arrows and ● on screen, or your keyboard (arrows, Enter, and 1–3 for the three side buttons).</li></ol></details>
+      <details class="help card" id="help-lastword"><summary>How to calculate the last word on the Pi Zero</summary><ol>
+        <li>On a real device, first turn on <b>Settings → Advanced → Handwritten seeds</b>. In this demo, it is already on.</li>
+        <li>Click <b>Choose a test page</b>, then pick <b>11 of 12</b> or <b>23 of 24</b> under <b>Words</b>.</li>
+        <li>In the main menu, move down to <b>Tools</b> with ▼ and press ●.</li>
+        <li>Choose <b>Calc 12th/24th word</b>, then <b>12 words</b> or <b>24 words</b>.</li>
+        <li>Choose <b>Scan written words</b>. The camera preview shows the page: press ● to scan it.</li>
+        <li>Check each word, in order. Keep it, pick another reading if one is offered, or type it.</li>
+        <li>SeedSigner needs a few more entropy bits (7 for 12 words, 3 for 24). Choose <b>Coin flip entropy</b>, <b>Word selection entropy</b> or <b>Finalize with zeros</b>. SeedSigner then adds the BIP39 checksum and shows the last word.</li></ol></details>
       <details class="help card" id="help-esp32"><summary>How to scan a seed on the ESP32-P4</summary><ol>
         <li>On a real device, first turn on <b>Settings → Advanced → Handwritten seeds</b>. In this demo, it is already on.</li>
         <li>Wait for the home screen. It is a touch screen: click or tap it.</li>

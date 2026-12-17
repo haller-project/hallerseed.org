@@ -1,6 +1,7 @@
 // Filter panel and thumbnail grid of the library, shared by library.html and the page picker of demo.html.
 import { esc } from "./common.js";
-import { FILTERS, loadLibrary, matches, valueOf, deviceOf, thumbUrl, shortCaption, statusTag, label } from "./lib.js";
+import { FILTERS, loadLibrary, matches, valueOf, deviceOf, thumbUrl, shortCaption, statusTag, label, isWordsOnly,
+  LAST_WORD_DEVICE } from "./lib.js";
 
 const STEP = 60;
 
@@ -23,12 +24,15 @@ export async function picker(opts) {
   if (!sel.dev) sel.dev = new Set();
   if (!sel.dev.size && opts.device) sel.dev.add(opts.device);
 
+  // pages for the last-word tool: offered only where that tool exists (the Pi Zero demo, and the library page)
+  const usable = (p) => !(isWordsOnly(p) && opts.device && opts.device !== LAST_WORD_DEVICE);
+
   function counts(key) {
     // number of pages per value of key, given the other filters
     const others = { ...sel, [key]: new Set() };
     const device = deviceOf(sel);
     const c = {};
-    for (const p of pages) if (matches(p, others)) { const v = valueOf(p, key, device); c[v] = (c[v] || 0) + 1; }
+    for (const p of pages) if (usable(p) && matches(p, others, key === "words")) { const v = valueOf(p, key, device); c[v] = (c[v] || 0) + 1; }
     return c;
   }
 
@@ -49,20 +53,24 @@ export async function picker(opts) {
       }
       if (present[k].size < 2 && !sel[k].size) return "";
       const c = counts(k);
+      const note = k === "words" && (c["11"] || c["23"])
+        ? `<p class="muted small" style="margin:6px 0 0">11 of 12 and 23 of 24: these pages have no last word. In the Pi Zero demo, SeedSigner calculates it: Tools → Calc 12th/24th word.</p>` : "";
       return `<fieldset><legend>${esc(t)}</legend><div class="chips">` +
         vals.filter(([v]) => c[v] || sel[k].has(v)).map(([v, l]) =>
           `<button type="button" data-k="${k}" data-v="${v}" class="${sel[k].has(v) ? "on" : ""}" aria-pressed="${sel[k].has(v)}">${esc(l)} <span class="muted">${c[v] || 0}</span></button>`).join("") +
-        `</div></fieldset>`;
+        `</div>${note}</fieldset>`;
     }).join("");
   }
 
   function drawThumbs() {
-    const hits = pages.filter((p) => matches(p, sel));
-    opts.countEl.textContent = `${hits.length} of ${pages.length} page${pages.length === 1 ? "" : "s"}`;
+    const hits = pages.filter((p) => usable(p) && matches(p, sel));
+    // total: the pages that can be shown with the current word counts (last-word pages only when chosen)
+    const total = pages.filter((p) => usable(p) && matches(p, { words: sel.words })).length;
+    opts.countEl.textContent = `${hits.length} of ${total} page${total === 1 ? "" : "s"}`;
     opts.thumbsEl.innerHTML = hits.slice(0, shown).map((p) =>
       `<button type="button" class="thumb" data-id="${esc(p.id)}" title="${esc(p.title)}">` +
       `<img loading="lazy" decoding="async" src="${esc(thumbUrl(p))}" alt="" width="180" height="240">` +
-      `<div class="cap">${p.source === "contributed" ? `<span class="tag ok">Real photo</span><br>` : ""}${esc(shortCaption(p))}<br>${p.error !== "none" ? `<span class="tag err">${esc(label("error", p.error))}</span> ` : ""}${statusTag(p.expected && p.expected[deviceOf(sel)])}</div></button>`).join("");
+      `<div class="cap">${p.source === "contributed" ? `<span class="tag ok">Real photo</span><br>` : isWordsOnly(p) ? `<span class="tag">Last-word tool</span><br>` : ""}${esc(shortCaption(p))}<br>${p.error !== "none" ? `<span class="tag err">${esc(label("error", p.error))}</span> ` : ""}${statusTag(p.expected && p.expected[isWordsOnly(p) ? LAST_WORD_DEVICE : deviceOf(sel)], p)}</div></button>`).join("");
     if (!hits.length && sel.source.has("contributed"))
       opts.thumbsEl.innerHTML = `<p class="empty">No real photos yet. Be the first: <a href="contribute.html">Try it with your own handwriting →</a></p>`;
     if (opts.moreEl) opts.moreEl.hidden = hits.length <= shown;

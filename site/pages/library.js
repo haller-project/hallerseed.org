@@ -1,6 +1,6 @@
 // Library page: filters in the URL (shareable link), detail dialog, links to the Try page.
 import { esc, track } from "./common.js";
-import { selFromParams, selToParams, pageHtml } from "./lib.js";
+import { selFromParams, selToParams, pageHtml, isWordsOnly } from "./lib.js";
 import { picker } from "./picker.js";
 
 const params = new URLSearchParams(location.search);
@@ -19,6 +19,7 @@ function open(p) {
   document.getElementById("dbody").innerHTML = pageHtml(p, "pi");
   document.getElementById("try-pi").href = `demo.html?device=pi&page=${encodeURIComponent(p.id)}`;
   document.getElementById("try-esp32").href = `demo.html?device=esp32&page=${encodeURIComponent(p.id)}`;
+  document.getElementById("try-esp32").hidden = isWordsOnly(p);   // the last-word tool is only in the Pi Zero demo
   const u = new URLSearchParams(location.search); u.set("page", p.id);
   history.replaceState(null, "", "?" + u);
   if (!dlg.open) dlg.showModal();

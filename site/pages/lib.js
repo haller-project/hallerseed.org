@@ -21,7 +21,7 @@ const codeReadOf = (e) => (e ? String(e.code === "MATCH" || e.code === "MISMATCH
 
 export const FILTERS = [
   ["source", "Source", [["contributed", "Real photos only"]]],
-  ["words", "Words", [["12", "12"], ["24", "24"]]],
+  ["words", "Words", [["12", "12"], ["24", "24"], ["11", "11 of 12"], ["23", "23 of 24"]]],
   ["writing", "Writing", [["capitals", "Capitals"], ["lowercase", "Lowercase"], ["cursive", "Cursive"]]],
   ["layout", "Layout", [["1col", "One column"], ["2col", "Two columns"], ["3col", "Three columns"], ["rows", "Rows"], ["card", "Printed card"]]],
   ["support", "Backup type", [["paper", "Paper"], ["seedsigner-card", "SeedSigner card"], ["haller-card", "Haller card"]]],
@@ -39,6 +39,13 @@ export const FILTERS = [
   ["exact", "Words read", [["true", "All correct"], ["false", "Not all correct"]], exactOf],
   ["coderead", "Word Check Code read", [["true", "Read"], ["false", "Not read"]], codeReadOf],
 ];
+// Pages with the first 11 or 23 words of a seed, for the last-word tool of the Pi Zero (Tools > Calc 12th/24th word >
+// Scan written words). They are not a seed to scan: hidden until the visitor chooses 11 or 23 in the Words filter.
+export const isWordsOnly = (p) => Boolean(p && p.words_only);
+// menu path of the tool on the Pi Zero, for a page of n words (n + 1 = length of the seed)
+export const lastWordPath = (n) => `Tools → Calc 12th/24th word → ${n + 1} words → Scan written words`;
+export const LAST_WORD_DEVICE = "pi";
+
 const GETTERS = Object.fromEntries(FILTERS.filter((f) => f[3]).map(([k, , , g]) => [k, g]));
 
 const LABELS = Object.fromEntries(FILTERS.map(([k, , vals]) => [k, Object.fromEntries(vals)]));
@@ -69,9 +76,11 @@ export function valueOf(page, key, device) {
 }
 
 // Selection: {key: Set(values)}; a page matches when, for every key with a selection, its value is selected.
-// The "dev" key is not a criterion: it chooses the device read by the result filters.
-export function matches(page, sel) {
+// The "dev" key is not a criterion: it chooses the device read by the result filters. A page for the last-word tool
+// matches only when its word count is chosen in the Words filter (`all`: counted anyway, for the counts of that filter).
+export function matches(page, sel, all = false) {
   const device = deviceOf(sel);
+  if (!all && isWordsOnly(page) && !(sel.words && sel.words.has(String(page.words)))) return false;
   for (const [k, set] of Object.entries(sel)) {
     if (k === "dev" || !set.size) continue;
     if (!set.has(valueOf(page, k, device))) return false;
@@ -106,7 +115,18 @@ export function statusText(status) {
   return (STATUS[k] || [k ? k.toLowerCase().replace(/_/g, " ") : "Not verified"])[0];
 }
 
-export function statusTag(exp) {
+// Status of a last-word page: the words alone carry no checksum and no fingerprint, so only the confidence counts.
+const WORDS_ONLY_STATUS = {
+  HIGH: ["High confidence", "ok"], MEDIUM: ["Medium confidence", "warn"], LOW: ["Low confidence", "warn"],
+  NOT_FOUND: ["No words found", "err"],
+};
+
+export function statusTag(exp, page) {
+  if (isWordsOnly(page)) {
+    if (!exp) return `<span class="tag">Pi Zero only</span>`;
+    const [t, c] = WORDS_ONLY_STATUS[exp.status] || [exp.status, ""];
+    return `<span class="tag ${c}">${esc(t)}</span>`;
+  }
   if (!exp) return `<span class="tag">not tested</span>`;
   const [t, c] = STATUS[exp.status] || [exp.status, ""];
   return `<span class="tag ${c}">${esc(t)}</span>`;
@@ -120,6 +140,7 @@ export function shortCaption(p) {
 // What the engine of each device read on this page, as HTML.
 export function expectedHtml(p, device) {
   const e = p.expected && p.expected[device];
+  if (isWordsOnly(p)) return wordsOnlyExpectedHtml(p, e);
   if (!e) return `<p class="muted small">No expected result for this device yet.</p>`;
   const truth = p.words_written || p.seed || [];
   const doubt = new Set(e.doubtful || []);
@@ -141,6 +162,29 @@ export function expectedHtml(p, device) {
     `<p class="muted small" style="margin-top:8px">Orange: words Haller asks you to check. Red: words that differ from the words written on the page.</p>`;
 }
 
+function wordsOnlyExpectedHtml(p, e) {
+  if (!e) return `<p class="muted small">The last-word tool is only in the Pi Zero demo.</p>`;
+  const doubt = new Set(e.doubtful || []);
+  const truth = p.words_written || [];
+  const words = (e.words || []).map((w, i) => {
+    const cls = truth.length && truth[i] !== w ? "bad" : doubt.has(i + 1) ? "doubt" : "";
+    return `<li class="${cls}"><i>${i + 1}.</i>${esc(w)}</li>`;
+  }).join("");
+  return `<div class="row" style="margin-bottom:8px">${statusTag(e, p)}</div>` +
+    (e.summary ? `<p class="small">${esc(e.summary)}</p>` : "") +
+    (words ? `<ul class="words">${words}</ul>` : "") +
+    `<p class="muted small" style="margin-top:8px">Orange: words Haller asks you to check. Red: words that differ from the words written on the page.</p>`;
+}
+
+// How to use a last-word page, and the last word that "Finalize with zeros" gives.
+function lastWordHtml(p) {
+  const n = p.seed_words || p.words + 1;
+  return `<p class="small"><b>For the last-word tool.</b> This page has the first ${p.words} words of a ${n}-word test seed. ` +
+    `In the Pi Zero demo, open <b>${lastWordPath(p.words)}</b>. Check each word, then choose how SeedSigner completes the seed.` +
+    (p.last_word_zeros ? ` If you choose <b>Finalize with zeros</b>, word ${n} is <b>${esc(p.last_word_zeros)}</b>. Coin flips or a chosen word give a different word ${n}.` : "") +
+    `</p><p class="small">With ${p.words} words there is no BIP39 checksum and no fingerprint to check. Haller shows only how sure it is of each word.</p>`;
+}
+
 function errorDetail(d) {
   if (!d || typeof d !== "object") return "";
   if (d.positions) return ` — words ${d.positions.join(" and ")}`;
@@ -152,10 +196,18 @@ function errorDetail(d) {
 
 // Full description of a page (detail dialog).
 export function pageHtml(p, device = "pi") {
-  const crit = ["words", "writing", "layout", "support", "numbers", "fingerprint", "code", "difficulty", "error"]
+  const crit = (isWordsOnly(p) ? ["words", "writing", "layout", "support", "numbers", "difficulty"]
+    : ["words", "writing", "layout", "support", "numbers", "fingerprint", "code", "difficulty", "error"])
     .map((k) => `<dt>${esc(FILTERS.find((f) => f[0] === k)[1])}</dt><dd>${p[k] === null || p[k] === undefined ? "—" : esc(label(k, p[k]))}${k === "error" ? errorDetail(p.error_detail) : ""}</dd>`).join("");
   const written = p.words_written || p.seed || [];
   const seed = written.map((w, i) => `<li class="${p.seed && p.seed[i] !== w ? "bad" : ""}"><i>${i + 1}.</i>${esc(w)}</li>`).join("");
+  if (isWordsOnly(p)) {
+    return `<div class="detail"><div><img src="${esc(imgUrl(p))}" alt="${esc(p.title)}" width="${p.w || 1200}" height="${p.h || 1600}"></div><div>` +
+      `<p class="small muted">Generated test page: the handwriting and the picture are synthetic.</p>${lastWordHtml(p)}<dl class="kv">${crit}</dl>` +
+      `<h3 style="margin-top:16px">Words written on the page</h3><ul class="words">${seed}</ul>` +
+      `<h3 style="margin-top:16px">What Haller should read <span class="muted small">(Pi Zero)</span></h3>` +
+      expectedHtml(p, LAST_WORD_DEVICE) + `</div></div>`;
+  }
   const truthNote = p.error !== "none" && p.words_written ? `<p class="muted small">Red: differs from the real test seed (${esc((p.seed || []).join(" "))}).</p>` : "";
   const origin = p.source === "contributed"
     ? (p.origin === "project"
@@ -163,7 +215,7 @@ export function pageHtml(p, device = "pi") {
       : p.license === "open-training-dataset"
       ? `<p class="small">Real photo sent by a visitor to a previous Haller site, from its open training dataset. Test seed only.</p>`
       : `<p class="small">Real photo sent by a visitor, published under <a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="license">${esc(p.license === "CC0-1.0" ? "CC0 1.0" : p.license || "")}</a>. Test seed only.</p>`)
-    : `<p class="small muted">Generated page: handwriting and photo generated for testing.</p>`;
+    : `<p class="small muted">Generated test page: the handwriting and the picture are synthetic.</p>`;
   return `<div class="detail"><div><img src="${esc(imgUrl(p))}" alt="${esc(p.title)}" width="${p.w || 1200}" height="${p.h || 1600}"></div><div>` +
     `${origin}<dl class="kv">${crit}</dl>` +
     `<h3 style="margin-top:16px">Words written on the page</h3><ul class="words">${seed}</ul>${truthNote}` +
